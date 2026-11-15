@@ -21,6 +21,7 @@ require_once __DIR__ . '/blocks-core.php';
 
 define('ENW_SITE_FILE', ENW_CONTENT_DIR . '/site.json');
 define('ENW_DEFAULT_COPYRIGHT', 'ENWIRES &mdash; {year}');
+define('ENW_DEFAULT_BADGE_ALT', 'ISO 9001 certified - SOCOTEC');
 define('ENW_MAX_NAV_ITEMS', 12);
 
 function enw_site_load() {
@@ -77,6 +78,7 @@ function enw_layout_default_shared() {
         'footer_nav'        => [],
         'footer_location'   => $location,
         'footer_email'      => $email,
+        'footer_badge'      => 'socotec-iso9001.png',
         'contact_recipient' => $email,
         'mail_from_address' => '',   // '' = automatic (see enw_mail_pick_from in mailer.php)
         'mail_from_name'    => '',   // '' = the name in mail-config.php
@@ -169,6 +171,7 @@ function enw_layout_shared() {
         'footer_nav'       => $fnav,
         'footer_location'  => enw_layout_str($s['footer_location'] ?? $d['footer_location'], 200),
         'footer_email'     => ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL)) ? $email : $d['footer_email'],
+        'footer_badge'     => array_key_exists('footer_badge', $s) ? enw_clean_filename($s['footer_badge']) : $d['footer_badge'],
         'contact_recipient' => filter_var($recipient, FILTER_VALIDATE_EMAIL) ? $recipient : $d['contact_recipient'],
         'mail_from_address' => ($mailFrom !== '' && filter_var($mailFrom, FILTER_VALIDATE_EMAIL)) ? $mailFrom : '',
         'mail_from_name'    => $mailName,
@@ -209,6 +212,7 @@ function enw_layout_bag(array $content) {
         'logo_alt'    => array_key_exists('logo_alt', $lay)    ? $str($lay['logo_alt'])    : $str(enw_dig($content, 'nav.logo_alt')),
         'toggle_aria' => array_key_exists('toggle_aria', $lay) ? $str($lay['toggle_aria']) : $str(enw_dig($content, 'nav.toggle_aria')),
         'copyright'   => array_key_exists('copyright', $lay)   ? $str($lay['copyright'])   : null,
+        'badge_alt'   => array_key_exists('badge_alt', $lay)   ? $str($lay['badge_alt'])   : null,
         'nav'         => $nav,
         'footer_nav'  => $fnav,
     ];
@@ -243,6 +247,11 @@ function enw_layout_build($lang, array $shared, array $bag, array $enBag) {
         $copy = ENW_DEFAULT_COPYRIGHT;
     }
 
+    $badgeAlt = $pick('badge_alt');
+    if ($badgeAlt === '' && $bag['badge_alt'] === null && $enBag['badge_alt'] === null) {
+        $badgeAlt = ENW_DEFAULT_BADGE_ALT;
+    }
+
     $nav = $items($shared['nav'], 'nav');
     return [
         'brand' => [
@@ -259,6 +268,8 @@ function enw_layout_build($lang, array $shared, array $bag, array $enBag) {
             'nav'       => $shared['footer_same_nav'] ? $nav : $items($shared['footer_nav'], 'footer_nav'),
             'location'  => $shared['footer_location'],
             'email'     => $shared['footer_email'],
+            'badge'     => $shared['footer_badge'],
+            'badge_alt' => $badgeAlt,
             'copyright' => $copy,
         ],
         'contact_recipient' => $shared['contact_recipient'],
@@ -296,6 +307,8 @@ function enw_layout_flat(array $shared, array $bag, $isEn) {
         'footer_same_nav'   => $shared['footer_same_nav'],
         'footer_location'   => $shared['footer_location'],
         'footer_email'      => $shared['footer_email'],
+        'footer_badge'      => $shared['footer_badge'],
+        'badge_alt'         => $bag['badge_alt'] ?? ($isEn ? ENW_DEFAULT_BADGE_ALT : ''),
         'tagline'           => $bag['tagline'] ?? '',
         'logo_alt'          => $bag['logo_alt'] ?? '',
         'toggle_aria'       => $bag['toggle_aria'] ?? '',
@@ -338,6 +351,7 @@ function enw_layout_split_draft(array $d) {
         'footer_nav'        => $fnav,
         'footer_location'   => enw_layout_str($d['footer_location'] ?? '', 200),
         'footer_email'      => $email,
+        'footer_badge'      => enw_clean_filename($d['footer_badge'] ?? ''),
     ];
 
     $asLabels = function (array $labels) {
@@ -350,6 +364,7 @@ function enw_layout_split_draft(array $d) {
         'logo_alt'    => enw_layout_str($d['logo_alt'] ?? '', 200),
         'toggle_aria' => enw_layout_str($d['toggle_aria'] ?? '', 200),
         'copyright'   => enw_layout_str($d['copyright'] ?? '', 300),
+        'badge_alt'   => enw_layout_str($d['badge_alt'] ?? '', 200),
         'nav'         => $asLabels($navLabels),
         'footer_nav'  => $asLabels($fnavLabels),
     ];

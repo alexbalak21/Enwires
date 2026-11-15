@@ -19,6 +19,11 @@ $F = $L['footer'];
     </nav>
     <?php endif; ?>
   </div>
+  <?php if (!empty($F['badge'])): ?>
+  <div class="wrap footer-badge">
+    <img src="<?php echo enw_img_src($F['badge']); ?>" alt="<?php echo enw_attr($F['badge_alt']); ?>" width="260" height="157" loading="lazy">
+  </div>
+  <?php endif; ?>
   <?php if ($F['copyright'] !== ''): ?>
   <div class="wrap footer-bottom">
     <span><?php echo str_replace('{year}', SITE_YEAR, enw_rich($F['copyright'])); ?></span>

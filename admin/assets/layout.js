@@ -275,6 +275,12 @@
       })
     ];
     if (!D.footer_same_nav) nodes.push(navList('footer_nav', 'Footer links'));
+    nodes.push(el('div', { class: 'field' }, [
+      el('span', { class: 'field-label', text: 'Certification badge, e.g. ISO 9001 (all languages)' }),
+      imagePicker(function () { return D.footer_badge; }, function (v) { D.footer_badge = v; changed(); })
+    ]));
+    nodes.push(textControl('Badge description for screen readers', D.badge_alt, isEn ? '' : EN.badge_alt, false, function (v) { D.badge_alt = v; changed(); },
+      'Leave empty on the badge to hide it.'));
     nodes.push(textControl('Copyright line', D.copyright, isEn ? '' : EN.copyright, false, function (v) { D.copyright = v; changed(); },
       '{year} becomes the current year. Leave empty to hide the line.'));
     return nodes;

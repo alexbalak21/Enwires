@@ -724,6 +724,16 @@ p {
   margin-right: 0;
 }
 
+.footer-badge {
+  padding: 0 24px 20px;
+}
+
+.footer-badge img {
+  display: block;
+  height: 64px;
+  width: auto;
+}
+
 .footer-bottom {
   padding: 0 24px 28px;
   font-size: .78rem;

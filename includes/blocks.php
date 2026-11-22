@@ -41,14 +41,28 @@ function enw_band($value) {
     return $map[$value] ?? 'band-bg';
 }
 
-/** Internal page file (e.g. 'product.php') => clean URL in the current language. */
-function enw_link_href($file) {
+/** Link value ('product.php' or 'page:<key>') => clean URL in the current language. */
+function enw_link_href($value) {
+    if (strpos((string) $value, 'page:') === 0) {
+        $key = substr($value, 5);
+        return enw_page_get($key) ? enw_page_url($key) : PAGE_BASE;
+    }
     foreach (enw_site_pages() as $key => $p) {
-        if ($p['file'] === $file && $p['slug'] !== null) {
+        if ($p['file'] === $value && $p['slug'] !== null) {
             return enw_page_url($key);
         }
     }
     return PAGE_BASE;
+}
+
+/** A multi-line text => list of safe rich-text paragraphs (a blank line starts a new one). */
+function enw_paras($text) {
+    $out = [];
+    foreach (preg_split('/\n{2,}/', trim((string) $text)) as $para) {
+        $para = trim($para);
+        if ($para !== '') $out[] = str_replace("\n", '<br>', enw_rich($para));
+    }
+    return $out;
 }
 
 function enw_block_attrs(array $b) {
@@ -72,11 +86,30 @@ function enw_page_blocks($page) {
 /** First image src found in a block of the given type (used for og:image). */
 function enw_first_image_src($page, $type) {
     foreach (enw_page_blocks($page) as $b) {
-        if ($b['type'] !== $type) continue;
+        $b = enw_resolve_ref($b);
+        if ($b === null || $b['type'] !== $type) continue;
         foreach ($b['fields'] as $v) {
             if (is_array($v) && isset($v['src']) && $v['src'] !== '') {
                 return $v['src'];
             }
+        }
+    }
+    return null;
+}
+
+/**
+ * A "reusable block" (type 'ref') => the shared block it points at, wearing the id of the
+ * block on the page (so the builder preview still selects the right one).
+ * Any other block is returned unchanged. null = the shared block no longer exists.
+ */
+function enw_resolve_ref(array $b) {
+    if ($b['type'] !== 'ref') {
+        return $b;
+    }
+    $target = $b['fields']['target'] ?? '';
+    foreach (enw_page_blocks('library') as $lb) {
+        if ($lb['id'] === $target && $lb['type'] !== 'ref') {
+            return ['id' => $b['id'], 'type' => $lb['type'], 'fields' => $lb['fields']];
         }
     }
     return null;
@@ -88,7 +121,12 @@ function enw_render_blocks($page) {
     }
     echo '<main data-enw-blocks>' . "\n";
     foreach (enw_page_blocks($page) as $b) {
-        $file = __DIR__ . '/blocks/' . $b['type'] . '.php';
+        $b = enw_resolve_ref($b);
+        if ($b === null) continue;
+        // Custom types are drawn by their preset's template.
+        $def = enw_block_types()[$b['type']] ?? null;
+        $tpl = ($def && !empty($def['preset'])) ? 'preset-' . $def['preset'] : $b['type'];
+        $file = __DIR__ . '/blocks/' . $tpl . '.php';
         if (!is_file($file)) continue;
         $f = $b['fields'];
         include $file;

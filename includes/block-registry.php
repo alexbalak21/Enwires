@@ -15,28 +15,37 @@
 // includes/blocks/<type>.php that renders it. The admin builder picks it up
 // automatically.
 
+require_once __DIR__ . '/pages-core.php';
+require_once __DIR__ . '/block-types-core.php';
+
 /**
- * Every page of the site. 'slug' is the clean URL ('' = home); null means
- * the page has no URL of its own (the 404 page is only shown for unknown URLs).
- * 'file' is the PHP template that renders it.
+ * Every page of the site (from the page registry, content/pages.json), except archived ones.
+ * 'slug' is the English clean URL ('' = home); null means the page has no URL of its own
+ * (the 404 page). 'file' is the PHP template that renders it ('page.php' for pages made in
+ * the admin). Per-language slugs: enw_page_slug_for().
  */
 function enw_site_pages() {
-    return [
-        'home'     => ['file' => 'index.php',   'slug' => '',        'label' => 'Home'],
-        'product'  => ['file' => 'product.php', 'slug' => 'product', 'label' => 'Product'],
-        'contact'  => ['file' => 'contact.php', 'slug' => 'contact', 'label' => 'Contact'],
-        'notfound' => ['file' => '404.php',     'slug' => null,      'label' => '404 page'],
-    ];
+    $out = [];
+    foreach (enw_pages_all() as $key => $p) {
+        if ($p['status'] === 'archived') continue;
+        $out[$key] = [
+            'file'   => enw_page_template_file($key),
+            'slug'   => $p['url'] ? ($p['slugs']['en'] ?? '') : null,
+            'label'  => $p['label'],
+            'status' => $p['status'],
+        ];
+    }
+    return $out;
 }
 
 /** Pages built with blocks (key => label shown in the admin). */
 function enw_block_pages() {
-    return [
-        'home'     => 'Home',
-        'product'  => 'Product (SiBoost)',
-        'contact'  => 'Contact',
-        'notfound' => '404 page (not found)',
-    ];
+    $out = [];
+    foreach (enw_pages_all() as $key => $p) {
+        if ($p['status'] === 'archived') continue;
+        $out[$key] = $p['admin_label'] . ($p['status'] === 'draft' ? ' (draft)' : '');
+    }
+    return $out;
 }
 
 /** Section background choices (value => label). Maps to .band-* CSS classes. */
@@ -48,13 +57,19 @@ function enw_bg_options() {
     ];
 }
 
-/** Internal pages a button can link to (file => label). */
+/**
+ * Internal pages a button can link to (value => label).
+ * The three original pages keep their old values ('product.php') so saved content
+ * still works; every other page is 'page:<key>'.
+ */
 function enw_link_options() {
-    return [
-        'index.php'   => 'Home',
-        'product.php' => 'Product',
-        'contact.php' => 'Contact',
-    ];
+    $out = [];
+    foreach (enw_pages_all() as $key => $p) {
+        if (!$p['url'] || $p['status'] === 'archived') continue;
+        $value = $p['template'] === 'blocks' ? 'page:' . $key : $p['template'];
+        $out[$value] = $p['label'] . ($p['status'] === 'draft' ? ' (draft)' : '');
+    }
+    return $out;
 }
 
 function enw_block_types() {
@@ -232,6 +247,39 @@ function enw_block_types() {
             ],
         ],
 
+    ];
+
+    // Custom types made in /admin/blocks.php (a preset + choices). A built-in key always wins.
+    foreach (enw_block_types_custom() as $key => $t) {
+        if (!isset($types[$key])) {
+            $types[$key] = enw_block_type_build($t);
+        }
+    }
+
+    // "Reusable block": shows a block kept in the shared library (the hidden "library" page).
+    // Edit that block once and every page that shows it follows.
+    $lib = [];
+    $struct = enw_structure_load();
+    $en = function_exists('enw_lang_content') ? enw_lang_content('en') : [];
+    foreach (($struct['library'] ?? []) as $sb) {
+        if (!is_array($sb) || !enw_valid_id($sb['id'] ?? null) || !isset($types[$sb['type'] ?? '']) || ($sb['type'] ?? '') === 'ref') continue;
+        $name = '';
+        foreach (['heading', 'headline', 'title'] as $k) {
+            if (isset($en['blocks'][$sb['id']][$k]) && is_string($en['blocks'][$sb['id']][$k])) {
+                $name = trim(strip_tags($en['blocks'][$sb['id']][$k]));
+                break;
+            }
+        }
+        $lib[$sb['id']] = $types[$sb['type']]['label'] . ($name !== '' ? ': ' . mb_substr($name, 0, 40) : '');
+    }
+    $types['ref'] = [
+        'label'       => 'Reusable block',
+        'description' => 'Shows a block from the shared library. Edit it once (Pages > Block library > Reusable blocks) and every page that uses it updates.',
+        'fields'      => [
+            ['name' => 'target', 'label' => 'Shared block', 'type' => 'select',
+             'options' => $lib ?: ['' => '(no reusable block yet)'], 'default' => (string) array_key_first($lib)],
+        ],
+        'ref'         => true,
     ];
 
     return $types;

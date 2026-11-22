@@ -15,6 +15,9 @@
     <a href="index.php" class="admin-brand">Enwires <span>Admin</span></a>
     <?php if (admin_is_logged_in()): ?>
     <nav class="admin-topnav">
+      <a href="pages.php">Pages</a>
+      <a href="blocks.php">Blocks</a>
+      <a href="redirects.php">Redirects</a>
       <a href="users.php">Users</a>
       <a href="email-settings.php">Email</a>
       <a href="lisez-moi.php">Help</a>
@@ -25,4 +28,4 @@
     <?php endif; ?>
   </div>
 </header>
-<main class="admin-main">
+<main class="admin-main<?php echo isset($mainClass) ? ' ' . $mainClass : ''; ?>">

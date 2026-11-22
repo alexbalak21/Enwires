@@ -1,5 +1,5 @@
 <?php
-// Background. The stylesheet draws the default (microscope photo under a dark gradient).
+// Background. The .hero component (assets/css/input.css) draws the default (microscope photo under a dark gradient).
 // The options of the block override it with an inline style; nothing is added when the
 // defaults are kept, so the look of the site does not change until you choose something.
 $overlays = ['none' => [0, 0], 'soft' => [0.15, 0.75], 'normal' => [0.35, 0.92], 'strong' => [0.6, 0.96]];
@@ -14,22 +14,22 @@ if ($f['bg_style'] === 'color') {
     $heroStyle = 'background-image:' . ($gradient !== '' ? $gradient . ', ' : '')
                . "url('" . ASSETS_URL . 'assets/img/' . $f['bg_image']['src'] . "');";
 } elseif ($f['bg_overlay'] !== 'normal') {
-    // The default photo with a different darkening. (This is the photo named in style.css.)
+    // The default photo with a different darkening. (This is the photo named in input.css.)
     $heroStyle = 'background-image:' . ($gradient !== '' ? $gradient . ', ' : '')
                . "url('" . ASSETS_URL . "assets/img/electronic-microscope-molecule-zoom.jpg');";
 }
 if ($f['bg_tone'] === 'dark') {
     // Re-point the two text colors the stylesheet uses; every element inside follows.
-    $heroStyle .= ' --ink:var(--ink-on-paper); --ink-dim:var(--ink-on-paper-dim);';
+    $heroStyle .= ' --color-ink:var(--color-ink-on-paper); --color-ink-dim:var(--color-ink-on-paper-dim);';
 }
 ?>
 <section class="hero"<?php echo $heroStyle !== '' ? ' style="' . enw_attr(trim($heroStyle)) . '"' : ''; ?><?php echo enw_block_attrs($b); ?>>
-  <div class="wrap hero-inner">
-    <?php if ($f['eyebrow'] !== ''): ?><p class="hero-eyebrow"><?php echo enw_rich($f['eyebrow']); ?></p><?php endif; ?>
-    <h1><?php echo enw_rich($f['headline']); ?></h1>
-    <?php if ($f['text'] !== ''): ?><p><?php echo enw_rich($f['text']); ?></p><?php endif; ?>
+  <div class="wrap animate-fade-up pb-16">
+    <?php if ($f['eyebrow'] !== ''): ?><p class="mb-3.5 max-w-[46ch] font-display text-[1.15rem] text-ink-dim"><?php echo enw_rich($f['eyebrow']); ?></p><?php endif; ?>
+    <h1 class="max-w-[14ch] text-[length:clamp(2.2rem,5.2vw,4rem)] text-ink"><?php echo enw_rich($f['headline']); ?></h1>
+    <?php if ($f['text'] !== ''): ?><p class="max-w-[46ch] text-[1.15rem] text-ink-dim"><?php echo enw_rich($f['text']); ?></p><?php endif; ?>
     <?php if ($f['cta_primary'] !== '' || $f['cta_secondary'] !== ''): ?>
-    <div class="hero-cta">
+    <div class="mt-7 flex flex-wrap gap-4">
       <?php if ($f['cta_primary'] !== ''): ?>
       <a href="<?php echo enw_attr(enw_link_href($f['cta_primary_link'])); ?>" class="btn btn-primary"><?php echo enw_rich($f['cta_primary']); ?></a>
       <?php endif; ?>

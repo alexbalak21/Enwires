@@ -1,0 +1,141 @@
+/* ==========================================================================
+   Enwires — Tailwind source.  Compiled to assets/css/tailwind.css
+   Build:  see README ("Building the CSS").  Never edit tailwind.css by hand.
+   Preflight is NOT imported on purpose: the site keeps its own small base
+   (below), so the look is the same as before the move to Tailwind.
+   ========================================================================== */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+/* Only the public site is scanned (the admin has its own CSS). */
+@source "../../includes";
+@source "../../*.php";
+@source "../js";
+
+/* --- design tokens ---------------------------------------------------------
+   Colors become utilities: bg-charcoal, text-ink-dim, border-line, ...
+   `static` keeps every variable in the output, because hero.php re-points
+   --color-ink / --color-ink-dim at run time for the "dark text" option. */
+@theme static {
+  --color-base: #444345;
+  --color-charcoal: #2B2B2C;
+  --color-paper: #EFEDEA;
+  --color-paper-2: #E3E0DB;
+  --color-ink: #F5F4F2;
+  --color-ink-dim: #C7C5C6;
+  --color-ink-on-paper: #232223;
+  --color-ink-on-paper-dim: #5C5A58;
+  --color-red: #FF1400;
+  --color-red-dim: #B31000;
+  --color-line: #5C5B5D;
+  --color-line-on-paper: #D3CFC8;
+
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --font-body: "Inter", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+
+  --animate-fade-up: fade-up .7s ease both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* --- base (same as the old style.css) --------------------------------------- */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--color-base);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.12;
+    margin: 0 0 .5em;
+    letter-spacing: -0.01em;
+  }
+  p { margin: 0 0 1em; max-width: 62ch; }
+  :focus-visible { outline: 2px solid var(--color-red); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+}
+
+/* --- components: only what is repeated or cannot be a single utility -------- */
+@layer components {
+  .wrap { @apply mx-auto max-w-[1120px] px-6; }
+
+  /* buttons */
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-[2px] border border-transparent px-[26px] py-[13px]
+           font-display text-[.95rem] font-semibold no-underline transition-colors duration-150;
+  }
+  .btn-primary { @apply bg-red text-white hover:bg-red-dim; }
+  .btn-ghost   { @apply border-line text-ink hover:border-ink; }
+
+  /* section bands (enw_band() in includes/blocks.php picks one) */
+  .band { @apply py-[88px]; }
+  .band + .band { @apply border-t border-line; }
+  .band-bg { @apply bg-base; }
+  .band-charcoal { @apply bg-charcoal; }
+  .band-paper {
+    @apply bg-paper text-ink-on-paper;
+    & p { @apply text-ink-on-paper-dim; }
+    & h2, & h3 { @apply text-ink-on-paper; }
+  }
+  .band-paper + .band-paper { @apply border-line-on-paper; }
+
+  .section-head { @apply mb-11; }
+  .section-head h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+
+  /* two-column layout */
+  .split {
+    @apply grid grid-cols-[1.1fr_.9fr] items-start gap-16 max-[820px]:grid-cols-[1fr] max-[820px]:gap-8;
+  }
+
+  /* diagonal ribbon divider (echoes the logotype's cut ribbons) */
+  .ribbon-divider {
+    height: 10px;
+    background: repeating-linear-gradient(-35deg, var(--color-red) 0 34px, transparent 34px 44px);
+  }
+
+  /* hero: default photo under a dark gradient (hero.php overrides it inline) */
+  .hero {
+    @apply relative flex min-h-[640px] items-end overflow-hidden bg-charcoal bg-cover bg-center;
+    background-image:
+      linear-gradient(180deg, rgba(43, 43, 44, 0.35) 0%, rgba(30, 30, 31, 0.92) 78%),
+      url('../img/electronic-microscope-molecule-zoom.jpg');
+  }
+
+  /* language switcher: a 1px frame that draws in on hover / focus */
+  .lang-frame::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 scale-[.82] rounded-[2px] border border-red opacity-0;
+    transition: opacity .25s ease, transform .3s cubic-bezier(.25, .8, .35, 1);
+  }
+  .lang-frame:hover::before,
+  .lang-frame:focus-visible::before { @apply scale-100 opacity-100; }
+
+  /* contact form fields */
+  .field { @apply flex flex-col gap-1.5; }
+  .field label { @apply text-[.82rem] text-ink-on-paper-dim; }
+  .field input,
+  .field textarea {
+    @apply rounded-[2px] border border-line-on-paper bg-white px-3.5 py-[13px] font-body text-[1rem] text-ink-on-paper;
+  }
+  .field input:focus,
+  .field textarea:focus {
+    @apply border-red outline-none;
+    box-shadow: 0 0 0 3px rgba(255, 20, 0, 0.12);
+  }
+  .field textarea { @apply min-h-[140px] resize-y; }
+}

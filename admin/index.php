@@ -47,6 +47,28 @@ $converted = enw_structure_exists();
   </div>
   <?php endforeach; ?>
 
+  <?php foreach ($blockPages as $pageKey => $pageLabel): ?>
+    <?php if (isset($schema[$pageKey]) || $pageKey === 'notfound' || $pageKey === 'library') continue; ?>
+  <div class="dashboard-card">
+    <h2><?php echo htmlspecialchars($pageLabel); ?> <span class="you-tag">block builder</span></h2>
+    <div class="lang-links">
+      <?php foreach ($languages as $code => $name): ?>
+        <a href="builder.php?page=<?php echo urlencode($pageKey); ?>&lang=<?php echo urlencode($code); ?>"><?php echo htmlspecialchars($name); ?></a>
+      <?php endforeach; ?>
+      <a href="pages.php?edit=<?php echo urlencode($pageKey); ?>">Settings</a>
+    </div>
+  </div>
+  <?php endforeach; ?>
+
+  <div class="dashboard-card">
+    <h2>Pages &amp; structure <span class="you-tag">new</span></h2>
+    <div class="lang-links">
+      <a href="pages.php">All pages</a>
+      <a href="blocks.php">Block library</a>
+      <a href="redirects.php">Redirects</a>
+    </div>
+  </div>
+
   <div class="dashboard-card">
     <h2>Header &amp; footer <span class="you-tag">all pages</span></h2>
     <div class="lang-links">

@@ -18,13 +18,23 @@ if (!in_array($target, $supported, true)) {
     $target = 'en';
 }
 
-// Only allow returning to a known page — never pass this straight into the
-// redirect unchecked, to avoid turning this into an open redirect.
-// Accepts the clean slug ('', 'product', 'contact') and the old file names.
-$returnPage = isset($_GET['to']) ? strtolower(basename((string) $_GET['to'])) : '';
-$slugs = ['' => '', 'index.php' => '', 'product' => 'product', 'product.php' => 'product',
-          'contact' => 'contact', 'contact.php' => 'contact'];
-$returnSlug = $slugs[$returnPage] ?? '';
+// Only allow returning to a known page: "to" is a page key from the page registry
+// ('home', 'product', 'about' ...). The old links (a slug such as '', 'product' or
+// 'product.php') still work. Never pass it straight into the redirect unchecked,
+// to avoid turning this into an open redirect.
+require_once __DIR__ . '/includes/pages-core.php';
+$to = isset($_GET['to']) ? strtolower(basename((string) $_GET['to'])) : '';
+$returnKey = null;
+if ($to !== '' && enw_page_get($to) !== null && enw_page_is_live($to)) {
+    $returnKey = $to;
+} else {
+    $legacy = ($to === 'index.php') ? '' : (substr($to, -4) === '.php' ? substr($to, 0, -4) : $to);
+    $found = enw_page_find_any_lang($legacy);
+    if ($found !== null && enw_page_is_live($found)) {
+        $returnKey = $found;
+    }
+}
+$returnSlug = $returnKey !== null ? (enw_page_slug_for($returnKey, $target) ?? '') : '';
 
 setcookie('enwires_lang', $target, time() + 60 * 60 * 24 * 365, '/');
 

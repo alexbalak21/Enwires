@@ -23,7 +23,9 @@
 
 require_once __DIR__ . '/block-registry.php';
 
-define('ENW_CONTENT_DIR', dirname(__DIR__) . '/content');
+if (!defined('ENW_CONTENT_DIR')) {
+    define('ENW_CONTENT_DIR', dirname(__DIR__) . '/content');
+}
 define('ENW_STRUCTURE_FILE', ENW_CONTENT_DIR . '/structure.json');
 define('ENW_MAX_BLOCKS', 60);
 define('ENW_MAX_ITEMS', 40);

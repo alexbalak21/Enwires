@@ -25,6 +25,7 @@ $state = bs_editor_state($page, $lang);
 
 $types = [];
 foreach (enw_block_types() as $key => $def) {
+    if ($page === 'library' && $key === 'ref') continue;   // a shared block cannot point at another one
     $types[$key] = $def;
 }
 

@@ -31,7 +31,7 @@ $noindex         = !empty($pageNoindex);
 // alternate tags (both need root-absolute, full URLs). Clean URLs: /product, /fr/product ...
 $alternateUrls = [];
 foreach ($GLOBALS['LANGUAGES'] as $code => $meta) {
-    $alternateUrls[$code] = rtrim(SITE_URL, '/') . '/' . $meta['prefix'] . $pageSlug;
+    $alternateUrls[$code] = rtrim(SITE_URL, '/') . '/' . $meta['prefix'] . (enw_page_slug_for($pageKey, $code) ?? '');
 }
 $canonicalUrl = $alternateUrls[CURRENT_LANG];
 $ogImage      = rtrim(SITE_URL, '/') . '/' . (isset($pageImage) ? $pageImage : 'assets/img/bottles.jpg');
@@ -76,44 +76,45 @@ $ogImage      = rtrim(SITE_URL, '/') . '/' . (isset($pageImage) ? $pageImage : '
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?php echo ASSETS_URL; ?>assets/css/style.css">
+<link rel="stylesheet" href="<?php echo ASSETS_URL; ?>assets/css/tailwind.css">
 <link rel="icon" type="image/svg+xml" href="<?php echo ASSETS_URL; ?>assets/img/enwires-logo.svg">
 <link rel="alternate icon" href="<?php echo ASSETS_URL; ?>assets/img/logo.png">
 <link rel="apple-touch-icon" href="<?php echo ASSETS_URL; ?>assets/img/logo.png">
 </head>
 <body>
 
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="<?php echo PAGE_BASE; ?>">
+<header class="sticky top-0 z-50 border-b border-line bg-charcoal/92 backdrop-blur-[6px]">
+  <div class="wrap flex h-[76px] items-center justify-between">
+    <a class="flex items-center gap-3 no-underline" href="<?php echo PAGE_BASE; ?>">
       <?php if ($L['brand']['logo'] !== ''): ?>
-      <img src="<?php echo enw_img_src($L['brand']['logo']); ?>" alt="<?php echo enw_attr($L['brand']['logo_alt']); ?>" class="brand-mark">
+      <img src="<?php echo enw_img_src($L['brand']['logo']); ?>" alt="<?php echo enw_attr($L['brand']['logo_alt']); ?>" class="h-[34px] w-auto">
       <?php endif; ?>
-      <span class="brand-text">
-        <span class="brand-name"><?php echo htmlspecialchars($brandName); ?></span>
+      <span class="flex flex-col leading-[1.1]">
+        <span class="font-display text-[1.2rem] font-bold tracking-[.02em] text-red"><?php echo htmlspecialchars($brandName); ?></span>
         <?php if ($L['brand']['tagline'] !== ''): ?>
-        <span class="brand-tagline"><?php echo enw_rich($L['brand']['tagline']); ?></span>
+        <span class="text-[.68rem] text-ink-dim"><?php echo enw_rich($L['brand']['tagline']); ?></span>
         <?php endif; ?>
       </span>
     </a>
 
-    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="siteNav" aria-label="<?php echo enw_attr($L['toggle_aria'] !== '' ? $L['toggle_aria'] : 'Menu'); ?>">
-      <span></span><span></span><span></span>
+    <button class="hidden flex-col gap-[5px] cursor-pointer border-0 bg-transparent p-2 max-[720px]:flex" id="navToggle" aria-expanded="false" aria-controls="siteNav" aria-label="<?php echo enw_attr($L['toggle_aria'] !== '' ? $L['toggle_aria'] : 'Menu'); ?>">
+      <span class="block h-0.5 w-[22px] bg-ink"></span><span class="block h-0.5 w-[22px] bg-ink"></span><span class="block h-0.5 w-[22px] bg-ink"></span>
     </button>
 
-    <nav class="site-nav" id="siteNav">
+    <nav class="flex gap-7 max-[720px]:absolute max-[720px]:inset-x-0 max-[720px]:top-[76px] max-[720px]:max-h-0 max-[720px]:flex-col max-[720px]:gap-0 max-[720px]:overflow-hidden max-[720px]:border-b max-[720px]:border-line max-[720px]:bg-charcoal max-[720px]:[&.is-open]:max-h-[340px]" id="siteNav">
       <?php foreach ($L['nav'] as $item): ?>
+        <?php if (!enw_nav_visible($item)) continue; ?>
         <?php $isActive = ($item['kind'] === 'page' && $item['page'] === $pageKey); ?>
-        <a href="<?php echo enw_attr(enw_nav_href($item)); ?>"<?php echo $isActive ? ' class="is-active"' : ''; ?><?php echo enw_nav_target($item); ?>><?php echo enw_rich(enw_nav_label($item)); ?></a>
+        <a href="<?php echo enw_attr(enw_nav_href($item)); ?>" class="border-b-2 px-0.5 py-1.5 text-[.95rem] no-underline transition-colors duration-150 max-[720px]:border-l-2 max-[720px]:px-6 max-[720px]:py-4 <?php echo $isActive ? 'border-red text-ink max-[720px]:border-b-line max-[720px]:border-l-red' : 'border-transparent text-ink-dim hover:text-ink'; ?>"<?php echo enw_nav_target($item); ?>><?php echo enw_rich(enw_nav_label($item)); ?></a>
       <?php endforeach; ?>
 
       <?php if ($L['show_lang_switch']): ?>
-      <span class="lang-switch">
+      <span class="ml-2 flex items-center gap-1.5 border-l border-line pl-[18px] max-[720px]:ml-0 max-[720px]:gap-4 max-[720px]:border-l-0 max-[720px]:border-t max-[720px]:px-[18px] max-[720px]:py-1.5">
         <?php foreach ($GLOBALS['LANGUAGES'] as $code => $meta): ?>
           <?php if ($code === CURRENT_LANG): ?>
-            <span class="lang-switch-current" aria-current="true"><?php echo $meta['label']; ?></span>
+            <span class="px-2 py-1 text-[.82rem] font-semibold text-red" aria-current="true"><?php echo $meta['label']; ?></span>
           <?php else: ?>
-            <a href="/set-lang.php?lang=<?php echo urlencode($code); ?>&amp;to=<?php echo urlencode($pageSlug); ?>" hreflang="<?php echo $meta['html_lang']; ?>" lang="<?php echo $meta['html_lang']; ?>"><?php echo $meta['label']; ?></a>
+            <a class="lang-frame relative rounded-[2px] border-b-2 border-transparent px-2 py-1 font-body text-[.82rem] text-ink-dim no-underline transition-colors duration-150 hover:text-ink focus-visible:text-ink max-[720px]:border-l-2 max-[720px]:px-6 max-[720px]:py-4" href="/set-lang.php?lang=<?php echo urlencode($code); ?>&amp;to=<?php echo urlencode($pageKey); ?>" hreflang="<?php echo $meta['html_lang']; ?>" lang="<?php echo $meta['html_lang']; ?>"><?php echo $meta['label']; ?></a>
           <?php endif; ?>
         <?php endforeach; ?>
       </span>

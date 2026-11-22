@@ -60,12 +60,15 @@ Every request that is not a real file goes through `router.php`, which decides w
 | `/` | Home (English) |
 | `/product` | Product |
 | `/contact` | Contact |
-| `/fr/`, `/fr/product`, `/fr/contact` | The same pages in French (same with `/zh/` and `/ja/`) |
-| Anything else | The **404 page** (with a real 404 status code, hidden from search engines) |
+| `/about-us` (any page you create) | That page, if it is **published** |
+| `/fr/`, `/fr/product`, `/fr/contact` | The same pages in French (same with `/zh/` and `/ja/`). A page can have its own address per language, e.g. `/fr/a-propos` |
+| `/sitemap.xml` | The sitemap, built from the page list |
+| A redirect you defined | A 301 / 302 to its destination |
+| Anything else (including drafts and archived pages) | The **404 page** (with a real 404 status code, hidden from search engines) |
 
 Old addresses such as `/product.php` or `/fr/contact.php` are redirected (301) to the clean URL. `/product/` and `/Product` are redirected to `/product`. Missing images or scripts get a plain "404 Not Found" instead of a whole page.
 
-The router is the file `router.php`; the Apache rules are in `.htaccess`.
+The router is the file `router.php`; the Apache rules are in `.htaccess`. Which pages exist is not written in the code any more: it comes from the page list (`content/pages.json`) and the redirect list (`content/redirects.json`), both managed in the admin (see "Pages, blocks and redirects" below).
 
 #### Languages
 
@@ -76,7 +79,7 @@ The router is the file `router.php`; the Apache rules are in `.htaccess`.
 
 #### How a page is built
 
-1. `router.php` chooses the template: `index.php`, `product.php`, `contact.php` or `404.php`.
+1. `router.php` chooses the template: `index.php`, `product.php`, `contact.php` or `404.php` for the original pages, `page.php` for every page created in the admin.
 2. The template loads `includes/config.php` (site constants, language) and then `includes/header.php`.
 3. The header prints the SEO tags and the **site header** (logo, menu, language switcher) from the Header & footer settings.
 4. The page body is made of **blocks** (`enw_render_blocks()`), or, for Contact, the contact form.
@@ -214,6 +217,18 @@ The page also shows what a message will look like (From / To / Reply-To) and war
 
 `/admin/lisez-moi.php` shows this document in English or French. It reads `README.md`, so update the file to update the page.
 
+### Pages, blocks and redirects
+
+**Pages** (`admin/pages.php`). Create, rename, publish, hide, duplicate, archive and delete pages. Each page has a name, an address (URL) per language (leave a language empty to reuse the English address), a visibility (**draft** = only visible in the builder preview, **published**) and a "hide from search engines" switch. A new page starts as a draft: build it with the block builder, then publish it. Titles, descriptions and keywords are edited in the builder (Search engines panel). Pages can be added to the menu and linked from buttons like any other page. The Home, Product, Contact and 404 pages are built in: they cannot be deleted.
+
+When you **change an address**, the old one automatically redirects (301) to the new one. **Archiving** a page takes it offline and can send its old address to another page; an archived page can be restored (as a draft) or deleted for good. Before archiving, the admin lists what still points at the page (menu, buttons, redirects).
+
+**Redirects** (`admin/redirects.php`). Send an old address to a page, a path of the site or another site (301 permanent or 302 temporary), for one language or all. Loops, duplicate addresses and addresses of live pages are refused. A "test an address" box shows what a visitor would get. Redirects marked *auto* were created by the page builder.
+
+**Block library** (`admin/blocks.php`). A searchable list of every block you can add to a page (filter by category, arrow keys to move through it, `/` to search), with a live preview beside it: switch between Desktop / Tablet / Mobile, short or long sample text, and try the block's layout options (columns, background ...) before using it. The side panel shows what editors fill in and which pages use the block. You can also **create your own blocks**: pick a layout (*Text section*, *Columns of cards*, *Photo + text*, *Photo grid*), name it, choose which optional parts editors see, rename the fields, and set the layout defaults (columns, background, alignment ...). The new block appears in the builder's "Add a block" list. A block that is used on a page cannot be deleted. **Reusable blocks:** build a block once under *Block library > Manage reusable blocks* (for example a standard call to action), then add the **Reusable block** type to any page and pick it: edit the shared block and every page, in every language, follows. Deleting a shared block removes it from every page that shows it. Because the CSS is compiled, new layouts (not new blocks) need a developer: see the next paragraph.
+
+**For developers.** `content/pages.json` (pages), `content/redirects.json` (redirects) and `content/block-types.json` (custom blocks) are managed by `admin/includes/pages-store.php` and `block-types-store.php`, which back up the file before every write (`data/backups/`). Custom blocks are built from presets defined in `includes/block-presets.php`; each preset has a template `includes/blocks/preset-<name>.php` in which **every Tailwind class is written out in full**. To add a preset: define it, write the template, run `npm run build:css`. Reserved addresses (`admin`, `assets`, `content`, `fr`, `zh`, `ja` ...) are listed in `enw_reserved_slugs()`. The contact form is handled by `includes/contact-handler.php`, so a Contact form block works on any page.
+
 ### Contact form and email
 
 1. The visitor fills in name, email, message (and optionally phone and subject). A hidden field catches simple spam robots.
@@ -285,7 +300,12 @@ To do on a live site:
 ```
 router.php            clean URLs, language prefixes, 404
 .htaccess             sends requests to router.php, blocks private folders
-index.php  product.php  contact.php  404.php     page templates
+index.php  product.php  contact.php  404.php     original page templates
+page.php              template of every page created in the admin
+sitemap.php           /sitemap.xml
+includes/pages-core.php  redirects-core.php    page list and redirects (content/pages.json, redirects.json)
+includes/block-presets.php  block-types-core.php   layouts and custom blocks (content/block-types.json)
+includes/contact-handler.php  contact form processing (any page)
 includes/config.php   site constants, language setup (edit SITE_URL, SITE_EMAIL here)
 includes/header.php  footer.php    site header / footer (read the layout settings)
 includes/blocks/*.php one template per block type
@@ -294,6 +314,7 @@ includes/blocks-core.php      block data: load, split, English fallback, default
 includes/layout-core.php      header/footer data
 includes/mailer.php           sending email (mail() or SMTP)
 includes/contact-mailer.php   builds the contact email
+admin/pages.php  redirects.php  blocks.php  block-type-edit.php   pages, redirects, block library / builder
 admin/builder.php  preview.php  layout.php  email-settings.php  users.php  system-check.php ...
 admin/includes/*-store.php    saving with backups and conflict checks
 ```
@@ -302,11 +323,21 @@ admin/includes/*-store.php    saving with backups and conflict checks
 
 **Add a field to the contact form.** Add the text field to the `contact-form` entry in `includes/block-registry.php`, print it in `includes/blocks/contact-form.php`, and read it in `contact.php`. The form's state (errors, submitted) is passed to the block in `$GLOBALS['enw_contact']`.
 
-**Add a page.** Add it to `enw_site_pages()` in `includes/block-registry.php`, create its template, and add its slug to `$r_pages` in `router.php`. For a block page, also add it to `enw_block_pages()`.
+**Add a page.** Use **Pages** in the admin (no code). In code, a page is an entry of `content/pages.json`, read by `includes/pages-core.php`; `enw_site_pages()`, `enw_block_pages()` and `enw_link_options()` (`includes/block-registry.php`) and `router.php` all use it, so there is no other list to update.
 
 **Add a language.** This touches several lists: `$GLOBALS['LANGUAGES']` and the check in `includes/config.php`; the language lists in `includes/blocks-core.php`, `admin/includes/content-store.php` and `admin/includes/blocks-store.php`; the three rules in `.htaccess` and the patterns in `router.php`; the `$languages` arrays in the admin pages; and a new `content/xx.json` (copy `en.json`).
 
 **Move content to a database later.** Reading and writing go through a few functions: `enw_lang_content()`, `enw_structure_load()`, `enw_site_load()` and the `cs_*`, `bs_*`, `ls_*` save helpers. Replace those, not the templates.
+
+**Styling (Tailwind CSS v4).** The public site is styled with Tailwind utility classes written directly in the templates (`includes/header.php`, `footer.php`, `includes/blocks/*.php`). The source is `assets/css/input.css` (colors and fonts in `@theme`, a small base, and a few components: `.wrap`, `.btn`, `.band-*`, `.split`, `.hero`, `.field`, ...). It is compiled to `assets/css/tailwind.css`, **which is committed and uploaded: the server needs no Node.** After changing a class in a template or `input.css`, rebuild and upload `tailwind.css`:
+
+```
+npm install            # once (installs the Tailwind CLI, in node_modules, not uploaded)
+npm run build:css      # one-off build (minified)
+npm run watch:css      # rebuild on every save while developing
+```
+
+No Node? Use the single-file Tailwind v4 standalone binary instead: `tailwindcss -i assets/css/input.css -o assets/css/tailwind.css --minify`. Rules of thumb: write class names in full in the PHP (never `"bg-" . $color`), or Tailwind will not see them; Preflight is deliberately not loaded. The admin keeps its own CSS (`admin/assets/*.css`) and does not use Tailwind.
 
 **Naming.** `enw_*` public site, `cs_*` content store, `bs_*` block store, `ls_*` layout store, `sc_*` system check.
 
@@ -376,8 +407,11 @@ Toute requête qui ne correspond pas à un vrai fichier passe par `router.php`, 
 | `/` | Accueil (anglais) |
 | `/product` | Produit |
 | `/contact` | Contact |
-| `/fr/`, `/fr/product`, `/fr/contact` | Les mêmes pages en français (idem avec `/zh/` et `/ja/`) |
-| Tout le reste | La **page 404** (avec un vrai code 404, masquée aux moteurs de recherche) |
+| `/a-propos` (toute page créée) | Cette page, si elle est **publiée** |
+| `/fr/`, `/fr/product`, `/fr/contact` | Les mêmes pages en français (idem avec `/zh/` et `/ja/`). Une page peut avoir sa propre adresse par langue, ex. `/fr/a-propos` |
+| `/sitemap.xml` | Le plan du site, construit à partir de la liste des pages |
+| Une redirection que vous avez définie | Un 301 / 302 vers sa destination |
+| Tout le reste (brouillons et pages archivées compris) | La **page 404** (avec un vrai code 404, masquée aux moteurs de recherche) |
 
 Les anciennes adresses comme `/product.php` ou `/fr/contact.php` sont redirigées (301) vers l'URL propre. `/product/` et `/Product` sont redirigées vers `/product`. Une image ou un script introuvable renvoie un simple « 404 Not Found » et non une page entière.
 
@@ -392,7 +426,7 @@ Le routeur est le fichier `router.php` ; les règles Apache sont dans `.htaccess
 
 #### Comment une page est construite
 
-1. `router.php` choisit le modèle : `index.php`, `product.php`, `contact.php` ou `404.php`.
+1. `router.php` choisit le modèle : `index.php`, `product.php`, `contact.php` ou `404.php` pour les pages d'origine, `page.php` pour toutes les pages créées dans l'administration.
 2. Le modèle charge `includes/config.php` (constantes du site, langue) puis `includes/header.php`.
 3. L'en-tête affiche les balises SEO et l'**en-tête du site** (logo, menu, sélecteur de langue) à partir des réglages « Header & footer ».
 4. Le corps de la page est fait de **blocs** (`enw_render_blocks()`), ou, pour Contact, du formulaire de contact.
@@ -530,6 +564,18 @@ La page montre aussi à quoi ressemblera un message (From / To / Reply-To) et vo
 
 `/admin/lisez-moi.php` affiche ce document en anglais ou en français. Elle lit `README.md` : modifiez le fichier pour modifier la page.
 
+### Pages, blocs et redirections
+
+**Pages** (`admin/pages.php`). Créez, renommez, publiez, masquez, dupliquez, archivez et supprimez des pages. Chaque page a un nom, une adresse (URL) par langue (laissez une langue vide pour réutiliser l'adresse anglaise), une visibilité (**brouillon** = visible uniquement dans l'aperçu du constructeur, **publiée**) et une option « masquer aux moteurs de recherche ». Une nouvelle page démarre en brouillon : construisez-la avec le constructeur de blocs, puis publiez-la. Les titres, descriptions et mots-clés se modifient dans le constructeur (panneau Moteurs de recherche). Les pages peuvent être ajoutées au menu et liées depuis des boutons comme les autres. Les pages Accueil, Produit, Contact et 404 sont intégrées : elles ne peuvent pas être supprimées.
+
+Quand vous **changez une adresse**, l'ancienne redirige automatiquement (301) vers la nouvelle. **Archiver** une page la met hors ligne et peut envoyer son ancienne adresse vers une autre page ; une page archivée peut être restaurée (en brouillon) ou supprimée définitivement. Avant l'archivage, l'administration liste ce qui pointe encore vers la page (menu, boutons, redirections).
+
+**Redirections** (`admin/redirects.php`). Envoyez une ancienne adresse vers une page, un chemin du site ou un autre site (301 permanente ou 302 temporaire), pour une langue ou toutes. Les boucles, les doublons et les adresses de pages en ligne sont refusés. Un champ « tester une adresse » montre ce que verrait un visiteur. Les redirections marquées *auto* ont été créées par le gestionnaire de pages.
+
+**Bibliothèque de blocs** (`admin/blocks.php`). Liste consultable de tous les blocs ajoutables à une page (filtre par catégorie, flèches du clavier pour naviguer, `/` pour chercher), avec un aperçu en direct à côté : bureau / tablette / mobile, texte d'exemple court ou long, et essai des options de mise en page du bloc (colonnes, fond ...) avant de l'utiliser. Le panneau latéral indique ce que remplissent les éditeurs et les pages qui utilisent le bloc. Vous pouvez aussi **créer vos propres blocs** : choisissez une mise en page (*Section de texte*, *Colonnes de cartes*, *Photo + texte*, *Grille de photos*), nommez-la, choisissez les parties optionnelles visibles par les éditeurs, renommez les champs et réglez les valeurs par défaut (colonnes, fond, alignement ...). Le nouveau bloc apparaît dans la liste « Ajouter un bloc » du constructeur. Un bloc utilisé sur une page ne peut pas être supprimé. **Blocs réutilisables :** construisez un bloc une fois dans *Bibliothèque de blocs > Gérer les blocs réutilisables* (par exemple un appel à l'action standard), puis ajoutez le type **Bloc réutilisable** à n'importe quelle page et choisissez-le : modifiez le bloc partagé et toutes les pages, dans toutes les langues, suivent. Supprimer un bloc partagé le retire de toutes les pages qui l'affichent. Le CSS étant compilé, de nouvelles mises en page (pas de nouveaux blocs) demandent un développeur : voir le paragraphe suivant.
+
+**Pour les développeurs.** `content/pages.json` (pages), `content/redirects.json` (redirections) et `content/block-types.json` (blocs personnalisés) sont gérés par `admin/includes/pages-store.php` et `block-types-store.php`, qui sauvegardent le fichier avant chaque écriture (`data/backups/`). Les blocs personnalisés sont construits à partir de préréglages définis dans `includes/block-presets.php` ; chacun a un modèle `includes/blocks/preset-<nom>.php` où **chaque classe Tailwind est écrite en entier**. Pour ajouter un préréglage : le définir, écrire le modèle, lancer `npm run build:css`. Les adresses réservées (`admin`, `assets`, `content`, `fr`, `zh`, `ja` ...) sont listées dans `enw_reserved_slugs()`. Le formulaire de contact est géré par `includes/contact-handler.php` : un bloc Formulaire de contact fonctionne donc sur n'importe quelle page.
+
 ### Formulaire de contact et e-mail
 
 1. Le visiteur remplit nom, e-mail, message (et éventuellement téléphone et sujet). Un champ caché piège les robots de spam simples.
@@ -601,7 +647,12 @@ En place :
 ```
 router.php            URL propres, préfixes de langue, 404
 .htaccess             envoie les requêtes à router.php, bloque les dossiers privés
-index.php  product.php  contact.php  404.php     modèles de pages
+index.php  product.php  contact.php  404.php     modèles des pages d'origine
+page.php              modèle de toute page créée dans l'administration
+sitemap.php           /sitemap.xml
+includes/pages-core.php  redirects-core.php    liste des pages et redirections (content/pages.json, redirects.json)
+includes/block-presets.php  block-types-core.php   mises en page et blocs personnalisés (content/block-types.json)
+includes/contact-handler.php  traitement du formulaire de contact (toute page)
 includes/config.php   constantes du site, langue (modifier SITE_URL, SITE_EMAIL ici)
 includes/header.php  footer.php    en-tête / pied de page (lisent les réglages du layout)
 includes/blocks/*.php un modèle par type de bloc
@@ -618,11 +669,21 @@ admin/includes/*-store.php    enregistrement avec sauvegardes et contrôle de co
 
 **Ajouter un champ au formulaire de contact.** Ajoutez le champ texte à l'entrée `contact-form` de `includes/block-registry.php`, affichez-le dans `includes/blocks/contact-form.php`, et lisez-le dans `contact.php`. L'état du formulaire (erreurs, envoyé) est transmis au bloc dans `$GLOBALS['enw_contact']`.
 
-**Ajouter une page.** Ajoutez-la dans `enw_site_pages()` de `includes/block-registry.php`, créez son modèle, et ajoutez son slug à `$r_pages` dans `router.php`. Pour une page à blocs, ajoutez-la aussi à `enw_block_pages()`.
+**Ajouter une page.** Utilisez **Pages** dans l'administration (sans code). Dans le code, une page est une entrée de `content/pages.json`, lue par `includes/pages-core.php` ; `enw_site_pages()`, `enw_block_pages()` et `enw_link_options()` (`includes/block-registry.php`) ainsi que `router.php` l'utilisent : il n'y a aucune autre liste à mettre à jour.
 
 **Ajouter une langue.** Cela touche plusieurs listes : `$GLOBALS['LANGUAGES']` et la vérification dans `includes/config.php` ; les listes de langues de `includes/blocks-core.php`, `admin/includes/content-store.php` et `admin/includes/blocks-store.php` ; les trois règles de `.htaccess` et les motifs de `router.php` ; les tableaux `$languages` des pages d'administration ; et un nouveau `content/xx.json` (copie de `en.json`).
 
 **Passer à une base de données plus tard.** La lecture et l'écriture passent par quelques fonctions : `enw_lang_content()`, `enw_structure_load()`, `enw_site_load()` et les fonctions d'enregistrement `cs_*`, `bs_*`, `ls_*`. Remplacez-les, pas les modèles.
+
+**Style (Tailwind CSS v4).** Le site public est stylé avec des classes utilitaires Tailwind écrites directement dans les modèles (`includes/header.php`, `footer.php`, `includes/blocks/*.php`). La source est `assets/css/input.css` (couleurs et polices dans `@theme`, une petite base, et quelques composants : `.wrap`, `.btn`, `.band-*`, `.split`, `.hero`, `.field`, ...). Elle est compilée en `assets/css/tailwind.css`, **fichier versionné et envoyé sur le serveur : celui-ci n'a pas besoin de Node.** Après avoir modifié une classe dans un modèle ou `input.css`, recompilez et envoyez `tailwind.css` :
+
+```
+npm install            # une fois (installe la CLI Tailwind dans node_modules, non envoyé)
+npm run build:css      # compilation unique (minifiée)
+npm run watch:css      # recompile à chaque enregistrement pendant le développement
+```
+
+Pas de Node ? Utilisez le binaire autonome Tailwind v4 : `tailwindcss -i assets/css/input.css -o assets/css/tailwind.css --minify`. Règles : écrire les noms de classes en entier dans le PHP (jamais `"bg-" . $color`), sinon Tailwind ne les voit pas ; Preflight n'est volontairement pas chargé. L'administration garde son propre CSS (`admin/assets/*.css`) et n'utilise pas Tailwind.
 
 **Nommage.** `enw_*` site public, `cs_*` stockage du contenu, `bs_*` stockage des blocs, `ls_*` stockage du layout, `sc_*` contrôle système.
 

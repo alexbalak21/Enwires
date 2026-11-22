@@ -12,6 +12,9 @@ RewriteRule ^(includes|content|text|data)(/|$) - [F,L]
 # Documentation (README.md ...) is read by the admin page, not by visitors.
 RewriteRule \.md$ - [F,L]
 
+# Build tooling files are not for visitors.
+RewriteRule ^(package(-lock)?\.json|node_modules)(/|$) - [F,L]
+
 # 1. Old .php addresses -> clean URLs (permanent redirect, keeps search rankings)
 RewriteRule ^index\.php$ / [R=301,L]
 RewriteRule ^(product|contact)\.php$ /$1 [R=301,L]

@@ -28,15 +28,20 @@ function enw_current_page_key() {
     return '';
 }
 
-/** Clean URL slug of a page: '' for home, 'product', 'contact'. */
+/** Clean URL slug of a page in the CURRENT language: '' for home, 'product', 'a-propos' ... */
 function enw_page_slug($key) {
-    $pages = enw_site_pages();
-    return (isset($pages[$key]) && $pages[$key]['slug'] !== null) ? $pages[$key]['slug'] : '';
+    $slug = enw_page_slug_for($key, CURRENT_LANG);
+    return $slug === null ? '' : $slug;
 }
 
 /** URL of a page in the CURRENT language, e.g. '/fr/product'. */
 function enw_page_url($key) {
     return PAGE_BASE . enw_page_slug($key);
+}
+
+/** Should a navigation link be shown? (links to draft or archived pages are hidden) */
+function enw_nav_visible(array $item) {
+    return $item['kind'] === 'url' || enw_page_is_live($item['page']);
 }
 
 function enw_nav_href(array $item) {

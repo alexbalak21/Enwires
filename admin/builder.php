@@ -35,6 +35,7 @@ $boot = [
     'lang'       => $lang,
     'csrf'       => admin_csrf_token(),
     'types'      => $types,
+    'videos'     => enw_video_list(),
     'links'      => enw_link_options(),
     'library'    => bs_image_library(),
     'imgBase'    => '/assets/img/',
@@ -104,6 +105,7 @@ $bootJson = json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES |
 </div>
 
 <script type="application/json" id="enw-boot"><?php echo $bootJson; ?></script>
-<script src="assets/builder.js"></script>
+<script src="assets/video-upload.js?v=<?php echo (int) @filemtime(__DIR__ . '/assets/video-upload.js'); ?>"></script>
+<script src="assets/builder.js?v=<?php echo (int) @filemtime(__DIR__ . '/assets/builder.js'); ?>"></script>
 </body>
 </html>

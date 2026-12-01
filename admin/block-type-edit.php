@@ -10,6 +10,10 @@ $presets = enw_block_presets();
 $custom = enw_block_types_custom();
 $key = isset($_GET['key']) ? (string) $_GET['key'] : '';
 $editing = ($key !== '' && isset($custom[$key])) ? $custom[$key] : null;
+if ($editing && $editing['preset'] === 'design') {   // designed blocks are edited in the designer
+    header('Location: block-designer.php?key=' . urlencode($key));
+    exit;
+}
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

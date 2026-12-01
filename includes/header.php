@@ -73,10 +73,8 @@ $ogImage      = rtrim(SITE_URL, '/') . '/' . (isset($pageImage) ? $pageImage : '
 <meta name="twitter:description" content="<?php echo htmlspecialchars($metaDescription); ?>">
 <meta name="twitter:image" content="<?php echo htmlspecialchars($ogImage); ?>">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?php echo ASSETS_URL; ?>assets/css/tailwind.css">
+<link rel="preload" href="<?php echo ASSETS_URL; ?>assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<?php echo ASSETS_URL; ?>assets/css/tailwind.css?v=<?php echo (int) @filemtime(dirname(__DIR__) . '/assets/css/tailwind.css'); ?>">
 <link rel="icon" type="image/svg+xml" href="<?php echo ASSETS_URL; ?>assets/img/enwires-logo.svg">
 <link rel="alternate icon" href="<?php echo ASSETS_URL; ?>assets/img/logo.png">
 <link rel="apple-touch-icon" href="<?php echo ASSETS_URL; ?>assets/img/logo.png">

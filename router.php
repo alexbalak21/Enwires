@@ -25,6 +25,7 @@
 
 require_once __DIR__ . '/includes/pages-core.php';
 require_once __DIR__ . '/includes/redirects-core.php';
+require_once __DIR__ . '/includes/page-cache.php';
 
 function enw_router_redirect($to, $code = 301) {
     header('Location: ' . $to, true, $code);
@@ -111,7 +112,10 @@ if ($r_key !== null) {
     define('ENWIRES_ROUTED', true);
     define('ENWIRES_PAGE_KEY', $r_key);
     define('ENWIRES_PAGE_FILE', enw_page_template_file($r_key));
+    // HTML cache (includes/page-cache.php): serves a saved copy and exits, or captures this render to save it.
+    $r_cache = enw_cache_begin($r_lgCode, $r_key, $r_lang === null, $r_query);
     require __DIR__ . '/' . ENWIRES_PAGE_FILE;
+    enw_cache_end($r_cache);
     return;
 }
 

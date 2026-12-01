@@ -37,6 +37,8 @@ function bs_require_login_json() {
 
 // --- Locked write (same approach as cs_save) ----------------------------
 
+require_once dirname(__DIR__, 2) . '/includes/page-cache.php';
+
 function bs_write_locked($path, $json) {
     $fp = @fopen($path, 'c+');
     if (!$fp) {
@@ -51,6 +53,9 @@ function bs_write_locked($path, $json) {
         flock($fp, LOCK_UN);
     }
     fclose($fp);
+    if ($ok) {
+        enw_cache_purge();   // whatever was just saved may change the pages
+    }
     return $ok;
 }
 
@@ -93,8 +98,7 @@ function bs_page_rev($page, $lang) {
     $all = (isset($data['blocks']) && is_array($data['blocks'])) ? $data['blocks'] : [];
 
     $texts = [];
-    foreach ($list as $sb) {
-        $id = $sb['id'] ?? '';
+    foreach (enw_collect_block_ids($list) as $id) {
         if (isset($all[$id])) {
             $texts[$id] = $all[$id];
         }
@@ -119,10 +123,7 @@ function bs_editor_state($page, $lang) {
     $blocks = enw_page_resolved($page, $lang);       // no fallback: empty stays empty
     $enBlocks = ($lang === 'en') ? $blocks : enw_page_resolved($page, 'en');
 
-    $enById = [];
-    foreach ($enBlocks as $eb) {
-        $enById[$eb['id']] = $eb['fields'];
-    }
+    $enById = enw_flatten_resolved($enBlocks);   // blocks inside slots included
 
     return [
         'blocks' => $blocks,
@@ -173,11 +174,8 @@ function bs_save_page($page, $lang, array $draftBlocks, array $meta, $baseRev) {
 
     $structure = enw_structure_load();
     $oldList = enw_page_structure($page);
-    $oldIds = [];
-    foreach ($oldList as $sb) {
-        if (is_array($sb) && isset($sb['id'])) $oldIds[] = $sb['id'];
-    }
-    $newIds = array_map(fn($sb) => $sb['id'], $newStructure);
+    $oldIds = enw_collect_block_ids($oldList);       // blocks inside slots included
+    $newIds = enw_collect_block_ids($newStructure);
     $removedIds = array_values(array_diff($oldIds, $newIds));
 
     // 1) This language's texts + SEO meta.

@@ -256,6 +256,32 @@ function enw_block_types() {
         }
     }
 
+    $types['video'] = [
+        'label'       => 'Video',
+        'description' => 'A heading and text with a video: a player with controls, or a silent looping background.',
+        'summary'     => 'heading',
+        'fields'      => [
+            ['name' => 'heading', 'label' => 'Heading', 'type' => 'text'],
+            ['name' => 'text', 'label' => 'Text', 'type' => 'textarea'],
+            ['name' => 'video', 'label' => 'Video file', 'type' => 'video'],
+            ['name' => 'poster', 'label' => 'Poster image (shown before the video plays)', 'type' => 'image', 'alt' => false],
+            ['name' => 'mode', 'label' => 'Playback', 'type' => 'select', 'default' => 'player',
+             'options' => ['player' => 'Player with controls', 'loop' => 'Silent loop (starts by itself, with a pause button)']],
+            ['name' => 'ratio', 'label' => 'Shape', 'type' => 'select', 'default' => 'wide',
+             'options' => ['wide' => 'Wide (16:9)', 'cinema' => 'Cinema (21:9)', 'classic' => 'Classic (4:3)', 'square' => 'Square']],
+            ['name' => 'width', 'label' => 'Width', 'type' => 'select', 'default' => 'full',
+             'options' => ['full' => 'Full width of the page', 'narrow' => 'Narrow']],
+            ['name' => 'bg', 'label' => 'Background', 'type' => 'select', 'options' => enw_bg_options(), 'default' => 'charcoal'],
+        ],
+    ];
+
+    // The block designer's live preview renders an UNSAVED design as the type "__draft".
+    if (!empty($GLOBALS['__enw_draft_design']) && is_array($GLOBALS['__enw_draft_design'])) {
+        $types['__draft'] = enw_block_type_build([
+            'label' => 'Draft', 'description' => '', 'preset' => 'design', 'design' => $GLOBALS['__enw_draft_design'],
+        ]);
+    }
+
     // "Reusable block": shows a block kept in the shared library (the hidden "library" page).
     // Edit that block once and every page that shows it follows.
     $lib = [];

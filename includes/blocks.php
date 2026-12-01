@@ -115,21 +115,30 @@ function enw_resolve_ref(array $b) {
     return null;
 }
 
+/** Draw one block (also used for the blocks inside a slot of a designed block). */
+function enw_render_block(array $b) {
+    $b = enw_resolve_ref($b);
+    if ($b === null) return;
+    $def = enw_block_types()[$b['type']] ?? null;
+    if ($def && !empty($def['design'])) {          // designed block: draw its element tree
+        enw_design_render($def['design'], $b['fields'], $b);
+        return;
+    }
+    // Custom types made from a preset are drawn by the preset's template.
+    $tpl = ($def && !empty($def['preset'])) ? 'preset-' . $def['preset'] : $b['type'];
+    $file = __DIR__ . '/blocks/' . $tpl . '.php';
+    if (!is_file($file)) return;
+    $f = $b['fields'];
+    include $file;
+}
+
 function enw_render_blocks($page) {
     if (!enw_structure_exists() && enw_page_defaults($page) === null) {
         error_log('Enwires: content/structure.json is missing — run /admin/migrate-blocks.php once.');
     }
     echo '<main data-enw-blocks>' . "\n";
     foreach (enw_page_blocks($page) as $b) {
-        $b = enw_resolve_ref($b);
-        if ($b === null) continue;
-        // Custom types are drawn by their preset's template.
-        $def = enw_block_types()[$b['type']] ?? null;
-        $tpl = ($def && !empty($def['preset'])) ? 'preset-' . $def['preset'] : $b['type'];
-        $file = __DIR__ . '/blocks/' . $tpl . '.php';
-        if (!is_file($file)) continue;
-        $f = $b['fields'];
-        include $file;
+        enw_render_block($b);
     }
     echo '</main>' . "\n";
 }

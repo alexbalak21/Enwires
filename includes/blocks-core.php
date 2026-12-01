@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/video-core.php';
 // Block data layer. Pure functions with NO dependency on the current page
 // language, so the public site, the admin builder and the preview endpoint
 // can all use it.
@@ -30,6 +31,8 @@ define('ENW_STRUCTURE_FILE', ENW_CONTENT_DIR . '/structure.json');
 define('ENW_MAX_BLOCKS', 60);
 define('ENW_MAX_ITEMS', 40);
 define('ENW_MAX_TEXT', 8000);
+define('ENW_MAX_CHILDREN', 30);   // blocks inside one slot of a block
+define('ENW_MAX_NEST_DEPTH', 3);   // a block in a slot in a block in a slot ... (levels below the page)
 
 // --- Loading ------------------------------------------------------------
 
@@ -109,7 +112,7 @@ function enw_str($value) {
  * Merge one block's shared data with its translated texts for one language.
  * Returns null for an unknown block type.
  */
-function enw_resolve_block(array $sb, array $texts) {
+function enw_resolve_block(array $sb, array $texts, array $allTexts = [], $depth = 0) {
     $types = enw_block_types();
     $type = $sb['type'] ?? '';
     if (!isset($types[$type]) || !enw_valid_id($sb['id'] ?? null)) {
@@ -158,6 +161,12 @@ function enw_resolve_block(array $sb, array $texts) {
                 ];
                 break;
 
+            case 'video':   // file name (shared by all languages) + a text for screen readers (translated)
+                $vd = (isset($shared[$n]) && is_array($shared[$n])) ? $shared[$n] : [];
+                $tv = is_array($t) ? $t : [];
+                $out[$n] = ['src' => enw_clean_video_name($vd['src'] ?? ''), 'label' => enw_str($tv['label'] ?? '')];
+                break;
+
             case 'gallery':
                 $items = (isset($shared[$n]) && is_array($shared[$n])) ? $shared[$n] : [];
                 $rows = [];
@@ -184,6 +193,20 @@ function enw_resolve_block(array $sb, array $texts) {
                         $row[$sub['name']] = enw_str($ti[$sub['name']] ?? '');
                     }
                     $rows[] = $row;
+                }
+                $out[$n] = $rows;
+                break;
+
+            case 'blocks':   // a slot holding other blocks (their texts are looked up by id in $allTexts)
+                $rows = [];
+                $kids = (isset($shared[$n]) && is_array($shared[$n])) ? $shared[$n] : [];
+                if ($depth < ENW_MAX_NEST_DEPTH) {
+                    foreach ($kids as $ck) {
+                        if (!is_array($ck) || !enw_valid_id($ck['id'] ?? null)) continue;
+                        $ct = (isset($allTexts[$ck['id']]) && is_array($allTexts[$ck['id']])) ? $allTexts[$ck['id']] : [];
+                        $rc = enw_resolve_block($ck, $ct, $allTexts, $depth + 1);
+                        if ($rc) $rows[] = $rc;
+                    }
                 }
                 $out[$n] = $rows;
                 break;
@@ -317,6 +340,8 @@ function enw_page_resolved($page, $lang) {
     $defaults = enw_page_defaults($page);
     $defTexts = ($defaults && isset($defaults['texts'][$lang])) ? $defaults['texts'][$lang] : [];
 
+    $allTexts = $langBlocks + $defTexts;   // this language's texts win over the built-in defaults
+
     $out = [];
     foreach ($list as $sb) {
         if (!is_array($sb) || !enw_valid_id($sb['id'] ?? null)) continue;
@@ -325,7 +350,7 @@ function enw_page_resolved($page, $lang) {
         } else {
             $texts = (isset($defTexts[$sb['id']]) && is_array($defTexts[$sb['id']])) ? $defTexts[$sb['id']] : [];
         }
-        $rb = enw_resolve_block($sb, $texts);
+        $rb = enw_resolve_block($sb, $texts, $allTexts);
         if ($rb) $out[] = $rb;
     }
     return $out;
@@ -367,6 +392,12 @@ function enw_apply_fallback(array $blocks, array $enBlocks, $lang) {
                     }
                     break;
 
+                case 'video':
+                    if (($blocks[$bi]['fields'][$n]['label'] ?? '') === '') {
+                        $blocks[$bi]['fields'][$n]['label'] = enw_str($en[$n]['label'] ?? '');
+                    }
+                    break;
+
                 case 'gallery':
                     $enItems = [];
                     foreach (($en[$n] ?? []) as $it) $enItems[$it['id']] = $it;
@@ -375,6 +406,10 @@ function enw_apply_fallback(array $blocks, array $enBlocks, $lang) {
                             $blocks[$bi]['fields'][$n][$ii]['alt'] = enw_str($enItems[$it['id']]['alt'] ?? '');
                         }
                     }
+                    break;
+
+                case 'blocks':
+                    $blocks[$bi]['fields'][$n] = enw_apply_fallback($blocks[$bi]['fields'][$n] ?? [], is_array($en[$n] ?? null) ? $en[$n] : [], $lang);
                     break;
 
                 case 'repeater':
@@ -406,13 +441,13 @@ function enw_apply_fallback(array $blocks, array $enBlocks, $lang) {
  * Rule for non-English languages: an empty text is NOT stored, so the
  * English text is used instead (see enw_apply_fallback).
  */
-function enw_split_draft(array $draftBlocks, $lang) {
+function enw_split_draft(array $draftBlocks, $lang, array &$seen = [], $depth = 0) {
     $types = enw_block_types();
     $structure = [];
     $texts = [];
-    $seen = [];
 
-    foreach (array_slice(array_values($draftBlocks), 0, ENW_MAX_BLOCKS) as $db) {
+    $limit = $depth === 0 ? ENW_MAX_BLOCKS : ENW_MAX_CHILDREN;
+    foreach (array_slice(array_values($draftBlocks), 0, $limit) as $db) {
         if (!is_array($db)) continue;
         $type = $db['type'] ?? '';
         if (!isset($types[$type])) continue;
@@ -471,6 +506,13 @@ function enw_split_draft(array $draftBlocks, $lang) {
                     if ($ti) $t[$n] = $ti;
                     break;
 
+                case 'video':
+                    $vd = is_array($v) ? $v : [];
+                    $shared[$n] = ['src' => enw_clean_video_name($vd['src'] ?? '')];
+                    $lab = enw_clean_text($vd['label'] ?? '');
+                    if ($lab !== '' || $lang === 'en') $t[$n] = ['label' => $lab];
+                    break;
+
                 case 'gallery':
                     $items = is_array($v) ? array_slice(array_values($v), 0, ENW_MAX_ITEMS) : [];
                     $sl = [];
@@ -510,6 +552,18 @@ function enw_split_draft(array $draftBlocks, $lang) {
                     $shared[$n] = $sl;
                     if ($tl) $t[$n] = $tl;
                     break;
+
+                case 'blocks':   // blocks inside a slot: split the same way, ids stay unique across the whole page
+                    if ($depth >= ENW_MAX_NEST_DEPTH || !is_array($v)) {
+                        $shared[$n] = [];
+                        break;
+                    }
+                    [$cs, $ct] = enw_split_draft($v, $lang, $seen, $depth + 1);
+                    $shared[$n] = $cs;
+                    foreach ($ct as $cid => $ctx) {
+                        $texts[$cid] = $ctx;
+                    }
+                    break;
             }
         }
 
@@ -528,8 +582,52 @@ function enw_draft_to_blocks(array $draftBlocks, $page, $lang) {
     [$structure, $texts] = enw_split_draft($draftBlocks, $lang);
     $out = [];
     foreach ($structure as $sb) {
-        $rb = enw_resolve_block($sb, $texts[$sb['id']] ?? []);
+        $rb = enw_resolve_block($sb, $texts[$sb['id']] ?? [], $texts);
         if ($rb) $out[] = $rb;
     }
     return enw_apply_fallback($out, enw_page_resolved($page, 'en'), $lang);
+}
+
+// --- Nested blocks: helpers ----------------------------------------------
+
+/** Is this value a list of blocks (a slot's content)? */
+function enw_is_block_list($v) {
+    return is_array($v) && $v && isset($v[0]) && is_array($v[0]) && isset($v[0]['id'], $v[0]['type']);
+}
+
+/** Call $fn($sb) for every block of a structure list, blocks inside slots included. */
+function enw_walk_structure(array $list, callable $fn, $depth = 0) {
+    foreach ($list as $sb) {
+        if (!is_array($sb) || !isset($sb['id'])) continue;
+        $fn($sb);
+        if ($depth < ENW_MAX_NEST_DEPTH + 1 && isset($sb['shared']) && is_array($sb['shared'])) {
+            foreach ($sb['shared'] as $v) {
+                if (enw_is_block_list($v)) enw_walk_structure($v, $fn, $depth + 1);
+            }
+        }
+    }
+}
+
+/** Every block id of a structure list, nested ones included. */
+function enw_collect_block_ids(array $list) {
+    $ids = [];
+    enw_walk_structure($list, function ($sb) use (&$ids) { $ids[] = $sb['id']; });
+    return $ids;
+}
+
+/** id => fields of every resolved block, nested ones included (the editor's English placeholders). */
+function enw_flatten_resolved(array $blocks, $depth = 0) {
+    $out = [];
+    foreach ($blocks as $b) {
+        if (!is_array($b) || !isset($b['id'])) continue;
+        $out[$b['id']] = $b['fields'];
+        if ($depth < ENW_MAX_NEST_DEPTH + 1) {
+            foreach ($b['fields'] as $v) {
+                if (enw_is_block_list($v) && isset($v[0]['fields'])) {
+                    $out += enw_flatten_resolved($v, $depth + 1);
+                }
+            }
+        }
+    }
+    return $out;
 }

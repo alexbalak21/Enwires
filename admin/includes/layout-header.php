@@ -17,6 +17,8 @@
     <nav class="admin-topnav">
       <a href="pages.php">Pages</a>
       <a href="blocks.php">Blocks</a>
+      <a href="videos.php">Videos</a>
+      <a href="performance.php">Performance</a>
       <a href="redirects.php">Redirects</a>
       <a href="users.php">Users</a>
       <a href="email-settings.php">Email</a>

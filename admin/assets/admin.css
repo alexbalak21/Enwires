@@ -207,3 +207,50 @@ textarea { resize: vertical; }
   .bl-stage { min-height: 380px; }
   .bl-detail { max-height: none; }
 }
+
+/* --- block designer ------------------------------------------------------------ */
+.dz-namebar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.dz-namebar input { padding: 9px 11px; border: 1px solid #ccc; border-radius: 3px; font: inherit; }
+.dz-namebar #dz-label { font-weight: 700; font-size: 1.1rem; min-width: 240px; }
+.dz-namebar #dz-desc { flex: 1; min-width: 240px; }
+.dz-app { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; border: 1px solid var(--line, #ddd); border-radius: 4px; background: #fff; height: calc(100vh - 190px); min-height: 560px; overflow: hidden; }
+.dz-tree-wrap { border-right: 1px solid var(--line, #ddd); display: flex; flex-direction: column; min-height: 0; }
+#dz-tree { flex: 1; overflow: auto; padding-bottom: 8px; }
+.dz-panel-title { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #777; padding: 12px 14px 8px; }
+.dz-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; border-bottom: 1px solid #f3f1ed; font-size: .88rem; }
+.dz-row:hover { background: #f7f6f3; }
+.dz-row.is-sel { background: #fff1ef; box-shadow: inset 3px 0 0 #FF1400; }
+.dz-ico { flex: none; width: 22px; height: 22px; display: grid; place-items: center; background: #eee; border-radius: 4px; font-size: .75rem; color: #444; }
+.dz-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-acts { display: none; gap: 2px; }
+.dz-row:hover .dz-acts, .dz-row.is-sel .dz-acts { display: inline-flex; }
+.dz-acts button { border: 1px solid #ddd; background: #fff; border-radius: 3px; width: 22px; height: 22px; padding: 0; cursor: pointer; font-size: .8rem; }
+.dz-acts .dz-del { color: #b31000; }
+.dz-add { border-top: 1px solid var(--line, #ddd); background: #fbfaf8; }
+.dz-add-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+.dz-add-row .btn-secondary { padding: 5px 9px; font-size: .8rem; }
+.dz-add-row .btn-secondary[disabled] { opacity: .4; cursor: not-allowed; }
+.dz-stage-wrap { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.dz-pending { padding: 8px 14px; border-top: 1px solid var(--line, #ddd); font-size: .82rem; background: #fbfaf8; }
+.dz-pending .dz-ok { color: #2e7d32; }
+.dz-pending .dz-warn { color: #b26a00; font-weight: 600; }
+.dz-inspector { border-left: 1px solid var(--line, #ddd); overflow: auto; min-height: 0; }
+.dz-insp-body { padding: 0 14px 18px; }
+.dz-insp-body select, .dz-insp-body input[type=text] { width: 100%; padding: 7px 9px; border: 1px solid #ccc; border-radius: 3px; font: inherit; font-size: .88rem; }
+.dz-classes { position: relative; }
+.dz-classes input { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .82rem; }
+.dz-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.dz-chip { font: .74rem ui-monospace, Menlo, Consolas, monospace; padding: 2px 6px; border-radius: 3px; border: 1px solid; }
+.dz-chip.ok { background: #e7f4e8; border-color: #b9dcbb; color: #1e5a24; }
+.dz-chip.wait { background: #fff3df; border-color: #f0cf99; color: #8a5200; }
+.dz-sug { position: absolute; z-index: 5; left: 0; right: 0; background: #fff; border: 1px solid #ccc; border-radius: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.dz-sug:empty { display: none; }
+.dz-sug-item { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 5px 9px; font: .8rem ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+.dz-sug-item:hover { background: #fff1ef; }
+@media (max-width: 1250px) { .dz-app { grid-template-columns: 260px minmax(0, 1fr); } .dz-inspector { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line, #ddd); max-height: 300px; } }
+@media (max-width: 900px) { .dz-app { grid-template-columns: 1fr; height: auto; } .dz-tree-wrap { border-right: 0; max-height: 320px; } }
+
+/* --- videos ------------------------------------------------------------------------ */
+.vd-bar { height: 10px; background: #e6e3de; border-radius: 5px; overflow: hidden; margin: 6px 0; max-width: 420px; }
+.vd-bar span { display: block; height: 100%; width: 0; background: #FF1400; transition: width .2s; }
+.vd-cmd { background: #2b2b2c; color: #f5f4f2; padding: 10px 12px; border-radius: 4px; overflow-x: auto; font-size: .8rem; }

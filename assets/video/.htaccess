@@ -1,0 +1,17 @@
+# Uploaded videos (admin/videos.php): this folder only ever serves .mp4 / .webm files.
+# Nothing in here may be executed, listed or downloaded as anything else, whatever its name.
+Options -ExecCGI -Indexes
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phps .cgi .pl .py
+RemoveType .php
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+  php_flag engine off
+</IfModule>
+<FilesMatch "^(?!.*\.(mp4|webm)$).*$">
+  Require all denied
+</FilesMatch>

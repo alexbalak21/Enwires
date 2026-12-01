@@ -11,6 +11,7 @@
 // enw_block_types() (block-registry.php) merges these with the built-in types.
 
 require_once __DIR__ . '/block-presets.php';
+require_once __DIR__ . '/block-design.php';
 
 define('ENW_BLOCK_TYPES_FILE', (defined('ENW_CONTENT_DIR') ? ENW_CONTENT_DIR : dirname(__DIR__) . '/content') . '/block-types.json');
 
@@ -28,7 +29,20 @@ function enw_block_types_custom($fresh = false) {
         $presets = enw_block_presets();
         if (is_array($data) && isset($data['types']) && is_array($data['types'])) {
             foreach ($data['types'] as $key => $t) {
-                if (!enw_valid_block_type_key($key) || !is_array($t) || !isset($presets[$t['preset'] ?? ''])) continue;
+                if (!enw_valid_block_type_key($key) || !is_array($t)) continue;
+                if (($t['preset'] ?? '') === 'design') {      // a designed block: element tree + name
+                    $names = [];
+                    $count = 0;
+                    $out[$key] = [
+                        'label'       => (isset($t['label']) && is_string($t['label']) && trim($t['label']) !== '') ? mb_substr(trim($t['label']), 0, 60) : $key,
+                        'description' => is_string($t['description'] ?? null) ? mb_substr(trim($t['description']), 0, 200) : '',
+                        'preset'      => 'design',
+                        'design'      => enw_design_clean(is_array($t['design'] ?? null) ? $t['design'] : [], $names, $count),
+                        'parts' => [], 'labels' => [], 'options' => [],
+                    ];
+                    continue;
+                }
+                if (!isset($presets[$t['preset'] ?? ''])) continue;
                 $pr = $presets[$t['preset']];
                 $parts = [];
                 foreach ((array) ($t['parts'] ?? []) as $part) {
@@ -60,6 +74,17 @@ function enw_block_types_custom($fresh = false) {
 
 /** The registry-format definition of one custom type (fields in the same format as the built-in types). */
 function enw_block_type_build($t) {
+    if ($t['preset'] === 'design') {
+        return [
+            'label'       => $t['label'],
+            'description' => $t['description'] !== '' ? $t['description'] : 'A block designed in the block designer.',
+            'summary'     => enw_design_summary($t['design']),
+            'fields'      => enw_design_fields($t['design']),
+            'custom'      => true,
+            'preset'      => 'design',
+            'design'      => $t['design'],
+        ];
+    }
     $pr = enw_block_presets()[$t['preset']];
     $hidden = [];
     foreach ($pr['parts'] as $id => $part) {

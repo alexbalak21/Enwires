@@ -25,11 +25,14 @@ $types = enw_block_types();
 $usage = bt_usage();
 $presets = enw_block_presets();
 $pagesAll = enw_pages_all();
+// Built-in block => the designer starter that imitates it ("Customize a copy").
+$starterFor = [];
+foreach (bt_design_starters() as $sid => $st) { if ($st['builtin'] !== '') $starterFor[$st['builtin']] = $sid; }
 
 // Where each block type fits in the "add a block" list.
 $catBuiltin = ['hero' => 'Headers', 'page-intro' => 'Headers', 'card-list' => 'Content', 'steps' => 'Content',
                'text-stat' => 'Content', 'figure' => 'Media', 'image-strip' => 'Media', 'cta' => 'Calls to action',
-               'contact-form' => 'Forms', 'divider' => 'Layout', 'ref' => 'Shared'];
+               'contact-form' => 'Forms', 'divider' => 'Layout', 'ref' => 'Shared', 'video' => 'Media'];
 $catPreset = ['section' => 'Content', 'columns' => 'Content', 'media-text' => 'Media', 'gallery' => 'Media'];
 $badgeColor = ['Headers' => '#7c5cbf', 'Content' => '#2f7d9d', 'Media' => '#c2703a', 'Calls to action' => '#FF1400',
                'Forms' => '#3e8e5a', 'Layout' => '#777', 'Shared' => '#b0882b', 'Other' => '#555'];
@@ -54,7 +57,8 @@ foreach ($types as $key => $t) {
     $items[] = [
         'key' => $key, 'label' => $t['label'], 'desc' => $t['description'] ?? '', 'cat' => $cat,
         'color' => $badgeColor[$cat] ?? '#555', 'custom' => $custom,
-        'layout' => $custom ? $presets[$t['preset']]['label'] : '', 'ref' => !empty($t['ref']),
+        'layout' => $custom ? ($presets[$t['preset']]['label'] ?? 'Designed block') : '', 'ref' => !empty($t['ref']),
+        'designed' => !empty($t['design']), 'starter' => $starterFor[$key] ?? '',
         'fields' => $fields, 'options' => $options, 'used' => $used,
     ];
 }
@@ -72,7 +76,8 @@ require __DIR__ . '/includes/layout-header.php';
   <h1>Block library</h1>
   <div class="bl-head-actions">
     <a class="btn-secondary" href="builder.php?page=library&amp;lang=en">Reusable blocks</a>
-    <a class="btn-primary" href="block-type-edit.php">+ Create a block</a>
+    <a class="btn-secondary" href="block-type-edit.php">+ Quick block (preset)</a>
+    <a class="btn-primary" href="block-designer.php">+ Design a block</a>
   </div>
 </div>
 <?php if ($flash): ?><div class="alert alert-<?php echo h($flash[0]); ?>"><?php echo h($flash[1]); ?></div><?php endif; ?>
@@ -218,7 +223,7 @@ require __DIR__ . '/includes/layout-header.php';
     about.push(el('p', {}, [el('span', { 'class': 'you-tag', text: it.cat }), document.createTextNode(' '), el('span', { 'class': 'you-tag', text: it.custom ? 'custom · ' + it.layout : 'built-in' })]));
     if (it.custom) {
       var act = el('p', {});
-      act.appendChild(el('a', { href: 'block-type-edit.php?key=' + encodeURIComponent(it.key), text: 'Edit this block' }));
+      act.appendChild(el('a', { href: (it.designed ? 'block-designer.php?key=' : 'block-type-edit.php?key=') + encodeURIComponent(it.key), text: it.designed ? 'Open in the designer' : 'Edit this block' }));
       act.appendChild(document.createTextNode('  ·  '));
       var del = el('button', { type: 'button', 'class': 'link-button', text: 'Delete' });
       del.addEventListener('click', function () {
@@ -229,6 +234,13 @@ require __DIR__ . '/includes/layout-header.php';
       });
       act.appendChild(del);
       about.push(act);
+    }
+    if (!it.custom && !it.ref) {   // built-in blocks are code: offer an editable copy
+      var cp = el('p', {});
+      cp.appendChild(it.starter
+        ? el('a', { href: 'block-designer.php?from=' + encodeURIComponent(it.starter), text: 'Customize a copy in the designer' })
+        : el('a', { href: 'block-designer.php', text: 'Design a similar block' }));
+      about.push(cp);
     }
     detail.appendChild(section('About', about));
 

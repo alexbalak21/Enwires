@@ -32,6 +32,6 @@ $F = $L['footer'];
   <?php endif; ?>
 </footer>
 
-<script src="<?php echo ASSETS_URL; ?>assets/js/main.js"></script>
+<script src="<?php echo ASSETS_URL; ?>assets/js/main.js?v=<?php echo (int) @filemtime(dirname(__DIR__) . '/assets/js/main.js'); ?>"></script>
 </body>
 </html>

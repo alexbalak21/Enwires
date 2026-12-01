@@ -282,13 +282,56 @@
         }
         return box;
 
+      case 'video':
+        return videoControl(b, fd);
+
       case 'gallery':
         return galleryControl(b, fd);
 
       case 'repeater':
         return repeaterControl(b, fd);
+
+      case 'blocks':
+        return blocksControl(b, fd);
     }
     return null;
+  }
+
+  // --- video: pick an uploaded file, or upload a new one --------------------------
+  function videoControl(b, fd) {
+    var name = fd.name, v = b.fields[name] || (b.fields[name] = { src: '', label: '' });
+    var enV = enField(b.id, name) || {};
+    var box = el('div', { class: 'field' }, [el('span', { class: 'field-label', text: fd.label })]);
+    var sel = el('select');
+    function fill() {
+      sel.innerHTML = '';
+      sel.appendChild(el('option', { value: '', text: '— no video —' }));
+      var known = false;
+      (boot.videos || []).forEach(function (x) {
+        if (x.name === v.src) known = true;
+        sel.appendChild(el('option', { value: x.name, text: x.name + ' (' + EnwVideoUpload.format(x.size) + ')' }));
+      });
+      if (v.src && !known) sel.appendChild(el('option', { value: v.src, text: v.src + ' (file missing)' }));
+      sel.value = v.src || '';
+    }
+    fill();
+    sel.addEventListener('change', function () { v.src = sel.value; markDirty(); });
+    var file = el('input', { type: 'file', accept: 'video/mp4,video/webm,.mp4,.webm', hidden: 'hidden' });
+    var status = el('span', { class: 'field-hint', style: 'margin-left:8px' });
+    var up = el('button', { type: 'button', class: 'btn-secondary', text: 'Upload a new video…' });
+    up.addEventListener('click', function () { file.click(); });
+    file.addEventListener('change', function () {
+      var f = file.files[0]; if (!f) return;
+      up.disabled = true; status.textContent = 'Uploading… 0%';
+      EnwVideoUpload.upload(f, boot.csrf, function (p) { status.textContent = 'Uploading… ' + Math.round(p * 100) + '%'; })
+        .then(function (r) { boot.videos = r.videos; v.src = r.name; fill(); markDirty(); status.textContent = 'Uploaded ✓'; })
+        .catch(function (e) { status.textContent = '✗ ' + e.message; })
+        .then(function () { up.disabled = false; file.value = ''; });
+    });
+    box.appendChild(sel);
+    box.appendChild(el('div', { style: 'margin-top:6px' }, [up, file, status]));
+    box.appendChild(textControl('Description for screen readers', v.label, isEn ? '' : (enV.label || ''), false, function (t) { v.label = t; markDirty(); }));
+    return box;
   }
 
   function galleryControl(b, fd) {
@@ -342,6 +385,78 @@
     return box;
   }
 
+  // --- blocks inside a block (a "slot") -----------------------------------------
+
+  var nestedOpen = {};   // child block id -> body open?
+
+  function blocksControl(b, fd) {
+    if (!Array.isArray(b.fields[fd.name])) b.fields[fd.name] = [];
+    var list = b.fields[fd.name];
+    var rows = el('div', { class: 'bd-nested-rows' });
+    var box = el('div', { class: 'field bd-nested' }, [
+      el('span', { class: 'field-label', text: fd.label }), rows
+    ]);
+    function draw() {
+      rows.innerHTML = '';
+      list.forEach(function (c, i) {
+        if (!TYPES[c.type]) return;
+        rows.appendChild(childCard(c, i, list, draw));
+      });
+      if (!list.length) rows.appendChild(el('p', { class: 'field-hint', text: 'Nothing here yet.' }));
+    }
+    draw();
+    box.appendChild(el('button', {
+      type: 'button', class: 'btn-secondary', text: '+ Add a block inside',
+      onclick: function () { pickerTarget = { list: list, redraw: draw }; openPicker(list.length); }
+    }));
+    return box;
+  }
+
+  function childCard(c, i, list, redraw) {
+    var def = TYPES[c.type];
+    var sum = el('span', { class: 'bd-card-sum', text: summaryOf(c) });
+    var body = el('div', { class: 'bd-card-body' });
+    body.hidden = !nestedOpen[c.id];
+    if (!def.fields.length) body.appendChild(el('p', { class: 'field-label', style: 'margin:12px 0 0', text: 'This block has no settings.' }));
+    def.fields.forEach(function (fd) {
+      var ctl = fieldControl(c, fd, function () { sum.textContent = summaryOf(c); });
+      if (ctl) body.appendChild(ctl);
+    });
+    function mv(dir) {
+      var j = i + dir;
+      if (j < 0 || j >= list.length) return;
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+      redraw(); markDirty();
+    }
+    var head = el('div', { class: 'bd-card-head' }, [
+      el('span', { class: 'bd-card-title' }, [el('span', { class: 'bd-card-type', text: def.label }), sum]),
+      el('span', { class: 'bd-card-actions' }, [
+        el('button', { type: 'button', class: 'btn-icon', title: 'Move up', text: '↑', onclick: function () { mv(-1); } }),
+        el('button', { type: 'button', class: 'btn-icon', title: 'Move down', text: '↓', onclick: function () { mv(1); } }),
+        el('button', {
+          type: 'button', class: 'btn-icon', title: 'Duplicate', text: '⧉',
+          onclick: function () {
+            var cp = clone(c); cp.id = rid('b_'); reId(cp);
+            list.splice(i + 1, 0, cp); nestedOpen[cp.id] = true; redraw(); markDirty();
+          }
+        }),
+        el('button', {
+          type: 'button', class: 'btn-icon btn-danger', title: 'Delete', text: '×',
+          onclick: function () {
+            if (!confirm('Delete this block? It is removed from every language.')) return;
+            list.splice(i, 1); redraw(); markDirty();
+          }
+        })
+      ])
+    ]);
+    head.addEventListener('click', function (e) {
+      if (e.target.closest('button')) return;
+      nestedOpen[c.id] = body.hidden;       // toggle
+      body.hidden = !nestedOpen[c.id];
+    });
+    return el('div', { class: 'bd-card bd-card-nested', 'data-id': c.id }, [head, body]);
+  }
+
   // --- block cards --------------------------------------------------------
 
   function plain(s) {
@@ -362,7 +477,9 @@
       switch (fd.type) {
         case 'image': f[fd.name] = { src: '', alt: '', caption: '' }; break;
         case 'gallery':
+        case 'blocks':
         case 'repeater': f[fd.name] = []; break;
+        case 'video': f[fd.name] = { src: '', label: '' }; break;
         case 'checkbox': f[fd.name] = !!fd.default; break;
         case 'color': f[fd.name] = fd.default || '#000000'; break;
         case 'select':
@@ -377,6 +494,12 @@
     TYPES[block.type].fields.forEach(function (fd) {
       if (fd.type === 'gallery' || fd.type === 'repeater') {
         (block.fields[fd.name] || []).forEach(function (it) { it.id = rid('i_'); });
+      }
+      if (fd.type === 'blocks') {   // blocks inside a slot get new ids too
+        (block.fields[fd.name] || []).forEach(function (child) {
+          if (!TYPES[child.type]) return;
+          child.id = rid('b_'); reId(child);
+        });
       }
     });
   }
@@ -566,6 +689,7 @@
 
   var picker = $('bd-picker');
   var pickerIndex = 0;
+  var pickerTarget = null;   // null = the page's block list; {list, redraw} = a slot of a block
 
   function openPicker(index) {
     pickerIndex = index;
@@ -574,18 +698,30 @@
     if (first) first.focus();
   }
   function closePicker() { picker.hidden = true; }
+  function pickerCancel() { pickerTarget = null; closePicker(); }
 
   (function buildPicker() {
     var grid = $('bd-picker-grid');
     Object.keys(TYPES).forEach(function (key) {
       grid.appendChild(el('button', {
         type: 'button', class: 'bd-picker-item',
-        onclick: function () { closePicker(); addBlock(key, pickerIndex); }
+        onclick: function () {
+          closePicker();
+          if (pickerTarget) {   // add inside a slot
+            var t = pickerTarget; pickerTarget = null;
+            var nb = { id: rid('b_'), type: key, fields: defaultFields(key) };
+            t.list.splice(pickerIndex, 0, nb);
+            nestedOpen[nb.id] = true;
+            t.redraw(); markDirty();
+          } else {
+            addBlock(key, pickerIndex);
+          }
+        }
       }, [el('strong', { text: TYPES[key].label }), el('span', { text: TYPES[key].description })]));
     });
-    $('bd-picker-close').addEventListener('click', closePicker);
-    picker.addEventListener('click', function (e) { if (e.target === picker) closePicker(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !picker.hidden) closePicker(); });
+    $('bd-picker-close').addEventListener('click', pickerCancel);
+    picker.addEventListener('click', function (e) { if (e.target === picker) pickerCancel(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !picker.hidden) pickerCancel(); });
   })();
 
   // --- SEO meta panel -----------------------------------------------------

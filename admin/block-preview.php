@@ -9,7 +9,17 @@ if (!admin_is_logged_in()) {
     http_response_code(401);
     exit('Logged out.');
 }
-$type = (string) ($_GET['type'] ?? '');
+// The block designer posts its unsaved design here to draw it (type "__draft"); the library uses ?type=.
+$in = $_GET;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['design'])) {
+    $tree = json_decode((string) $_POST['design'], true);
+    $names = [];
+    $count = 0;
+    $GLOBALS['__enw_draft_design'] = enw_design_clean(is_array($tree) ? $tree : [], $names, $count);
+    $in = ['type' => '__draft', 'len' => $_POST['len'] ?? ''];
+    define('ENW_DESIGN_PREVIEW', true);
+}
+$type = (string) ($in['type'] ?? '');
 $types = enw_block_types();
 if (!isset($types[$type])) {
     http_response_code(400);
@@ -29,7 +39,7 @@ $lang = 'en';
 $overrides = (isset($_GET['o']) && is_array($_GET['o'])) ? array_map('strval', array_filter($_GET['o'], 'is_scalar')) : [];
 $GLOBALS['__enw_preview_blocks']['home'] = [[
     'id' => 'b_preview', 'type' => $type,
-    'fields' => bt_sample_fields($types[$type]['fields'], $img, ($_GET['len'] ?? '') === 'long', $overrides),
+    'fields' => bt_sample_fields($types[$type]['fields'], $img, ($in['len'] ?? '') === 'long', $overrides),
 ]];
 $_POST = [];
 $_SERVER['REQUEST_METHOD'] = 'GET';

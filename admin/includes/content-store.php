@@ -58,6 +58,10 @@ function cs_save($lang, $data) {
         flock($fp, LOCK_UN);
     }
     fclose($fp);
+    if ($ok) {
+        require_once dirname(__DIR__, 2) . '/includes/page-cache.php';
+        enw_cache_purge();
+    }
     return $ok;
 }
 

@@ -90,15 +90,14 @@ function ps_used_by($key) {
     $pages = enw_pages_all();
     foreach (enw_structure_load() as $pk => $blocks) {
         if (!is_array($blocks)) continue;
-        foreach ($blocks as $sb) {
-            if (!is_array($sb) || !isset($sb['shared']) || !is_array($sb['shared'])) continue;
+        $found = false;
+        enw_walk_structure($blocks, function ($sb) use (&$found, $needle) {
+            if ($found || !isset($sb['shared']) || !is_array($sb['shared'])) return;
             foreach ($sb['shared'] as $v) {
-                if ($v === $needle) {
-                    $out[] = 'A button in a block on "' . ($pages[$pk]['label'] ?? $pk) . '"';
-                    break 2;
-                }
+                if ($v === $needle) { $found = true; return; }
             }
-        }
+        });
+        if ($found) $out[] = 'A button in a block on "' . ($pages[$pk]['label'] ?? $pk) . '"';
     }
     $n = 0;
     foreach (enw_redirects_all() as $r) {
@@ -133,18 +132,28 @@ function ps_new_key_from_slug($slug) {
 
 // --- create / duplicate -------------------------------------------------------
 
-/** Copy the blocks (structure + every language's texts + SEO meta) of one page into another. */
-function ps_duplicate_content($from, $to) {
-    $list = enw_page_structure($from);
-    $map = [];
-    $newList = [];
+/** Give every block of a structure list (and the blocks inside its slots) a new id; $map gets old => new. */
+function ps_remap_ids(array $list, array &$map) {
+    $out = [];
     foreach ($list as $sb) {
         if (!is_array($sb) || !enw_valid_id($sb['id'] ?? null)) continue;
         $nid = enw_new_id('b_');
         $map[$sb['id']] = $nid;
         $sb['id'] = $nid;
-        $newList[] = $sb;
+        if (isset($sb['shared']) && is_array($sb['shared'])) {
+            foreach ($sb['shared'] as $k => $v) {
+                if (enw_is_block_list($v)) $sb['shared'][$k] = ps_remap_ids($v, $map);
+            }
+        }
+        $out[] = $sb;
     }
+    return $out;
+}
+
+/** Copy the blocks (structure + every language's texts + SEO meta) of one page into another. */
+function ps_duplicate_content($from, $to) {
+    $map = [];
+    $newList = ps_remap_ids(enw_page_structure($from), $map);
     $defaults = enw_page_defaults($from);
     foreach (enw_page_langs() as $l) {
         $data = cs_load($l);
@@ -353,10 +362,7 @@ function ps_delete_page($key) {
     if (!isset($pages[$key]) || $pages[$key]['system'] || $pages[$key]['status'] !== 'archived') {
         return ['ok' => false, 'error' => 'Only archived pages can be deleted.'];
     }
-    $ids = [];
-    foreach (enw_page_structure($key) as $sb) {
-        if (is_array($sb) && isset($sb['id'])) $ids[] = $sb['id'];
-    }
+    $ids = enw_collect_block_ids(enw_page_structure($key));
     foreach (enw_page_langs() as $l) {
         $data = cs_load($l);
         foreach ($ids as $id) unset($data['blocks'][$id]);

@@ -10,6 +10,10 @@ $width = ['full' => 'max-w-none', 'narrow' => 'max-w-[760px]'];
 $ratioCls = $ratio[$f['ratio'] ?? 'wide'] ?? $ratio['wide'];
 $widthCls = $width[$f['width'] ?? 'full'] ?? $width['full'];
 $media = enw_video_html($f['video'] ?? [], $f['poster'] ?? [], $f['mode'] ?? 'player', 'absolute inset-0 h-full w-full object-cover');
+if ($media === '' || strpos($media, 'No video selected') !== false) {   // no file: a YouTube / Vimeo address, if given
+    $embed = enw_video_embed_html($f['embed'] ?? '', $f['poster'] ?? [], $f['video']['label'] ?? '');
+    if ($embed !== '') $media = $embed;
+}
 ?>
 <section class="band <?php echo enw_band($f['bg'] ?? 'charcoal'); ?>"<?php echo enw_block_attrs($b); ?>>
   <div class="wrap reveal">

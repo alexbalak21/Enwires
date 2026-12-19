@@ -256,6 +256,18 @@ function enw_block_types() {
         }
     }
 
+    $types['html'] = [
+        'label'       => 'HTML',
+        'description' => 'Your own HTML: headings, lists, tables, images, links, styled text. Translated per language.',
+        'summary'     => null,
+        'fields'      => [
+            ['name' => 'html', 'label' => 'HTML', 'type' => 'html'],
+            ['name' => 'width', 'label' => 'Width', 'type' => 'select', 'default' => 'normal',
+             'options' => ['narrow' => 'Narrow (reading width)', 'normal' => 'Page width', 'full' => 'Full width (no side margins)']],
+            ['name' => 'bg', 'label' => 'Background', 'type' => 'select', 'options' => enw_bg_options(), 'default' => 'bg'],
+        ],
+    ];
+
     $types['video'] = [
         'label'       => 'Video',
         'description' => 'A heading and text with a video: a player with controls, or a silent looping background.',
@@ -264,7 +276,8 @@ function enw_block_types() {
             ['name' => 'heading', 'label' => 'Heading', 'type' => 'text'],
             ['name' => 'text', 'label' => 'Text', 'type' => 'textarea'],
             ['name' => 'video', 'label' => 'Video file', 'type' => 'video'],
-            ['name' => 'poster', 'label' => 'Poster image (shown before the video plays)', 'type' => 'image', 'alt' => false],
+            ['name' => 'poster', 'label' => 'Poster image (optional: the picture captured at upload is used otherwise)', 'type' => 'image', 'alt' => false],
+            ['name' => 'embed', 'label' => 'or a YouTube / Vimeo address (used only when no video file is chosen)', 'type' => 'text', 'plain' => true],
             ['name' => 'mode', 'label' => 'Playback', 'type' => 'select', 'default' => 'player',
              'options' => ['player' => 'Player with controls', 'loop' => 'Silent loop (starts by itself, with a pause button)']],
             ['name' => 'ratio', 'label' => 'Shape', 'type' => 'select', 'default' => 'wide',

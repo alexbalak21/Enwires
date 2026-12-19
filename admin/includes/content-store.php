@@ -1,14 +1,15 @@
 <?php
+require_once dirname(__DIR__, 2) . '/includes/languages-core.php';
 // Read/write helpers for content/{lang}.json, used only by the admin panel.
 // The public site reads this same content via includes/i18n.php — this
 // file is the admin-side counterpart that can also *write*.
 
 define('CONTENT_DIR', dirname(__DIR__, 2) . '/content');
 define('BACKUPS_DIR', dirname(__DIR__, 2) . '/data/backups');
-define('MAX_BACKUPS_PER_LANG', 30);
+define('MAX_BACKUPS_PER_LANG', 200);
 
 function cs_valid_lang($lang) {
-    return in_array($lang, ['en', 'fr', 'zh', 'ja'], true);
+    return in_array($lang, enw_known_langs(), true);
 }
 
 function cs_load($lang) {

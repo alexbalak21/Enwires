@@ -9,6 +9,7 @@
 //   text     p / div / span                  a long text
 //   button   a link styled by its classes    a label + a link target
 //   image    an <img>                        a photo + its description
+//   html     a box of editor-written HTML    HTML (cleaned: see html-core.php), translated per language
 //   video    a <video>                       a video file + a poster image (mode: player or silent loop)
 //   slot     a container that holds BLOCKS   other blocks, added in the page builder
 //   repeat   a container repeated per item   a list of items (their texts)
@@ -24,7 +25,7 @@ define('ENW_DESIGN_MAX_NODES', 80);
 define('ENW_DESIGN_MAX_DEPTH', 8);
 
 function enw_design_kinds() {
-    return ['box', 'heading', 'text', 'button', 'image', 'video', 'slot', 'repeat'];
+    return ['box', 'heading', 'text', 'button', 'image', 'video', 'html', 'slot', 'repeat'];
 }
 
 /** Allowed HTML tags per kind (first = default). */
@@ -37,6 +38,7 @@ function enw_design_tags($kind) {
         'button'  => ['a'],
         'image'   => ['img'],
         'video'   => ['video'],
+        'html'    => ['div', 'section', 'article', 'aside', 'span'],
         'slot'    => ['div', 'section', 'article', 'aside', 'ul', 'ol'],
         'repeat'  => ['div', 'section', 'article', 'aside', 'ul', 'ol'],
     ][$kind] ?? ['div'];
@@ -74,7 +76,7 @@ function enw_design_clean(array $nodes, array &$names = [], &$count = 0, $depth 
             'tag'   => $tag,
             'class' => enw_design_clean_classes($n['class'] ?? ''),
         ];
-        if (in_array($kind, ['heading', 'text', 'button', 'image', 'video', 'slot', 'repeat'], true)) {
+        if (in_array($kind, ['heading', 'text', 'button', 'image', 'video', 'html', 'slot', 'repeat'], true)) {
             $field = (isset($n['field']) && is_string($n['field']) && preg_match('/^[a-z][a-z0-9_]{0,24}$/', $n['field'])) ? $n['field'] : '';
             if ($field === '' || isset($names[$field]) || isset($names[$field . '_link']) || isset($names[$field . '_poster']) || in_array($field, ['id', 'type', 'fields'], true)) {
                 $base = $kind;
@@ -123,6 +125,9 @@ function enw_design_fields(array $nodes, $inRepeat = false) {
                 break;
             case 'image':
                 $fields[] = ['name' => $n['field'], 'label' => $n['label'], 'type' => 'image'];
+                break;
+            case 'html':
+                $fields[] = ['name' => $n['field'], 'label' => $n['label'], 'type' => 'html'];
                 break;
             case 'video':
                 $fields[] = ['name' => $n['field'], 'label' => $n['label'], 'type' => 'video'];
@@ -204,6 +209,12 @@ function enw_design_render_nodes(array $nodes, array $vals, array $b, &$first) {
                 $img = (isset($vals[$n['field']]) && is_array($vals[$n['field']])) ? $vals[$n['field']] : ['src' => '', 'alt' => ''];
                 if (($img['src'] ?? '') === '') { $first = $attrs !== '' ? true : $first; break; }
                 echo "<img$cls$attrs src=\"" . enw_img_src($img['src']) . '" alt="' . enw_attr($img['alt'] ?? '') . "\" loading=\"lazy\">\n";
+                break;
+
+            case 'html':
+                $h = (string) ($vals[$n['field']] ?? '');
+                if ($h === '') { $first = $attrs !== '' ? true : $first; break; }
+                echo "<$tag$cls$attrs>" . enw_html_block($h) . "</$tag>\n";
                 break;
 
             case 'video':

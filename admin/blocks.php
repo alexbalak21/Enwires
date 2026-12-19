@@ -32,7 +32,7 @@ foreach (bt_design_starters() as $sid => $st) { if ($st['builtin'] !== '') $star
 // Where each block type fits in the "add a block" list.
 $catBuiltin = ['hero' => 'Headers', 'page-intro' => 'Headers', 'card-list' => 'Content', 'steps' => 'Content',
                'text-stat' => 'Content', 'figure' => 'Media', 'image-strip' => 'Media', 'cta' => 'Calls to action',
-               'contact-form' => 'Forms', 'divider' => 'Layout', 'ref' => 'Shared', 'video' => 'Media'];
+               'contact-form' => 'Forms', 'divider' => 'Layout', 'ref' => 'Shared', 'video' => 'Media', 'html' => 'Content'];
 $catPreset = ['section' => 'Content', 'columns' => 'Content', 'media-text' => 'Media', 'gallery' => 'Media'];
 $badgeColor = ['Headers' => '#7c5cbf', 'Content' => '#2f7d9d', 'Media' => '#c2703a', 'Calls to action' => '#FF1400',
                'Forms' => '#3e8e5a', 'Layout' => '#777', 'Shared' => '#b0882b', 'Other' => '#555'];

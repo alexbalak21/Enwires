@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/video-core.php';
+require_once __DIR__ . '/html-core.php';
 // Block data layer. Pure functions with NO dependency on the current page
 // language, so the public site, the admin builder and the preview endpoint
 // can all use it.
@@ -31,13 +32,14 @@ define('ENW_STRUCTURE_FILE', ENW_CONTENT_DIR . '/structure.json');
 define('ENW_MAX_BLOCKS', 60);
 define('ENW_MAX_ITEMS', 40);
 define('ENW_MAX_TEXT', 8000);
+define('ENW_MAX_HTML', 60000);    // an "html" field (the HTML block) may be longer
 define('ENW_MAX_CHILDREN', 30);   // blocks inside one slot of a block
 define('ENW_MAX_NEST_DEPTH', 3);   // a block in a slot in a block in a slot ... (levels below the page)
 
 // --- Loading ------------------------------------------------------------
 
 function enw_lang_content($lang) {
-    if (!in_array($lang, ['en', 'fr', 'zh', 'ja'], true)) {
+    if (!in_array($lang, enw_known_langs(), true)) {
         return [];
     }
     $path = ENW_CONTENT_DIR . "/$lang.json";
@@ -102,6 +104,13 @@ function enw_clean_text($value) {
     return substr($value, 0, ENW_MAX_TEXT);
 }
 
+/** Text of an "html" field: like enw_clean_text() but with a larger limit. */
+function enw_clean_html_text($value) {
+    if (!is_string($value)) return '';
+    $value = str_replace(["\r\n", "\r", "\0"], ["\n", "\n", ''], $value);
+    return function_exists('mb_substr') ? mb_substr($value, 0, ENW_MAX_HTML, 'UTF-8') : substr($value, 0, ENW_MAX_HTML);
+}
+
 function enw_str($value) {
     return is_string($value) ? $value : '';
 }
@@ -128,6 +137,7 @@ function enw_resolve_block(array $sb, array $texts, array $allTexts = [], $depth
         switch ($fd['type']) {
             case 'text':
             case 'textarea':
+            case 'html':
                 $out[$n] = enw_str($t);
                 break;
 
@@ -237,9 +247,10 @@ function enw_contact_defaults() {
         'fr' => "Désolé, votre message n'a pas pu être envoyé. Veuillez réessayer ou nous écrire directement à {email}.",
         'zh' => '抱歉，您的留言发送失败。请稍后重试，或直接发送邮件至 {email}。',
         'ja' => '申し訳ございません。メッセージを送信できませんでした。もう一度お試しいただくか、{email} まで直接ご連絡ください。',
+        'ko' => '죄송합니다. 메시지를 보내지 못했습니다. 다시 시도하시거나 {email} 로 직접 문의해 주세요.',
     ];
     $texts = [];
-    foreach (['en', 'fr', 'zh', 'ja'] as $l) {
+    foreach (enw_known_langs() as $l) {
         $c = enw_lang_content($l);
         $g = function ($path) use ($c) {
             $v = enw_dig($c, $path);
@@ -262,7 +273,7 @@ function enw_contact_defaults() {
                 'error_name'         => $g('contact.form.error_name'),
                 'error_email'        => $g('contact.form.error_email'),
                 'error_message'      => $g('contact.form.error_message'),
-                'error_send'         => $sendError[$l],
+                'error_send'         => $sendError[$l] ?? $sendError['en'],
                 'success'            => $g('contact.form.success'),
                 'info_location_label' => $g('contact.info.location_label'),
                 'info_email_label'   => $g('contact.info.email_label'),
@@ -311,6 +322,11 @@ function enw_page_defaults($page) {
                 'notfound_intro' => ['eyebrow' => 'エラー 404', 'heading' => 'ページが見つかりません',
                     'text' => 'お探しのページは存在しないか、移動した可能性があります。'],
                 'notfound_cta' => ['heading' => 'トップページに戻りましょう', 'button' => 'ホームに戻る'],
+            ],
+            'ko' => [
+                'notfound_intro' => ['eyebrow' => '오류 404', 'heading' => '페이지를 찾을 수 없습니다',
+                    'text' => '찾으시는 페이지가 존재하지 않거나 이동되었습니다.'],
+                'notfound_cta' => ['heading' => '다시 시작해 볼까요', 'button' => '홈으로 돌아가기'],
             ],
         ],
     ];
@@ -379,6 +395,7 @@ function enw_apply_fallback(array $blocks, array $enBlocks, $lang) {
             switch ($fd['type']) {
                 case 'text':
                 case 'textarea':
+                case 'html':
                     if (($blocks[$bi]['fields'][$n] ?? '') === '') {
                         $blocks[$bi]['fields'][$n] = enw_str($en[$n] ?? '');
                     }
@@ -470,6 +487,11 @@ function enw_split_draft(array $draftBlocks, $lang, array &$seen = [], $depth = 
                 case 'text':
                 case 'textarea':
                     $s = enw_clean_text($v);
+                    if ($s !== '' || $lang === 'en') $t[$n] = $s;
+                    break;
+
+                case 'html':
+                    $s = enw_clean_html_text($v);
                     if ($s !== '' || $lang === 'en') $t[$n] = $s;
                     break;
 

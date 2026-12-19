@@ -36,7 +36,7 @@ function enw_redirects_all($fresh = false) {
                 $to = (string) ($r['to'] ?? '');
                 $lang = (string) ($r['lang'] ?? '*');
                 if ($from === '' || $to === '') continue;
-                if ($lang !== '*' && !in_array($lang, enw_page_langs(), true)) $lang = '*';
+                if ($lang !== '*' && !in_array($lang, enw_known_langs(), true)) $lang = '*';
                 $out[] = [
                     'id'   => (is_string($r['id'] ?? null) && preg_match('/^[a-z0-9_]{1,40}$/', $r['id'])) ? $r['id'] : 'r_' . substr(md5($from . $lang . $to), 0, 8),
                     'from' => $from,

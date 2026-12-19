@@ -24,8 +24,11 @@ if (!defined('ENW_CONTENT_DIR')) {
 }
 define('ENW_PAGES_FILE', ENW_CONTENT_DIR . '/pages.json');
 
+require_once __DIR__ . '/languages-core.php';
+
+/** The languages the site serves (enabled in admin/settings.php), 'en' first. */
 function enw_page_langs() {
-    return ['en', 'fr', 'zh', 'ja'];
+    return enw_enabled_langs();
 }
 
 /** URL prefix of a language: '' for English, 'fr/' ... */
@@ -46,8 +49,8 @@ function enw_pages_defaults() {
 
 /** Slugs no page may use (real folders/files, language prefixes, special URLs). */
 function enw_reserved_slugs() {
-    $r = ['admin', 'assets', 'includes', 'content', 'data', 'en', 'fr', 'zh', 'ja', 'set-lang', 'sitemap',
-          'sitemap-xml', 'robots', 'router', 'index', 'page', 'api', 'node-modules', 'vendor'];
+    $r = array_merge(['admin', 'assets', 'includes', 'content', 'data', 'set-lang', 'sitemap',
+          'sitemap-xml', 'robots', 'router', 'index', 'page', 'api', 'node-modules', 'vendor'], enw_known_langs());
     foreach (glob(dirname(__DIR__) . '/*', GLOB_ONLYDIR) ?: [] as $d) {
         $r[] = strtolower(basename($d));
     }
@@ -83,7 +86,7 @@ function enw_pages_clean_entry($key, $e, $defaults) {
     $status = in_array($e['status'] ?? '', ['published', 'draft', 'archived'], true) ? $e['status'] : 'published';
     $slugs = [];
     if (isset($e['slugs']) && is_array($e['slugs'])) {
-        foreach (enw_page_langs() as $l) {
+        foreach (enw_known_langs() as $l) {
             if (isset($e['slugs'][$l]) && is_string($e['slugs'][$l])) {
                 $slugs[$l] = $e['slugs'][$l];
             }

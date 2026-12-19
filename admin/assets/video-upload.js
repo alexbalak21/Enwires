@@ -34,6 +34,27 @@ window.EnwVideoUpload = (function () {
       throw new Error('Network problem while uploading.');
     });
   }
+  /** A JPEG of the video at about 1 s, or null if the browser cannot decode this file. */
+  function capturePoster(file) {
+    return new Promise(function (resolve) {
+      var done = false, url = URL.createObjectURL(file), v = document.createElement('video');
+      function finish(blob) { if (done) return; done = true; URL.revokeObjectURL(url); resolve(blob); }
+      setTimeout(function () { finish(null); }, 8000);
+      v.muted = true; v.preload = 'auto'; v.playsInline = true;
+      v.addEventListener('error', function () { finish(null); });
+      v.addEventListener('loadedmetadata', function () { v.currentTime = Math.min(1, (v.duration || 2) / 10); });
+      v.addEventListener('seeked', function () {
+        try {
+          var w = Math.min(1280, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(v, 0, 0, w, h);
+          c.toBlob(function (b) { finish(b); }, 'image/jpeg', 0.82);
+        } catch (e) { finish(null); }
+      });
+      v.src = url;
+    });
+  }
+
   function upload(file, csrf, onProgress) {
     return post('init', csrf, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: file.name, size: file.size }) })
       .then(function (init) {
@@ -51,7 +72,12 @@ window.EnwVideoUpload = (function () {
           return post('finish', csrf, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: init.id }) });
         }).then(function (fin) {
           if (!fin.ok) throw new Error(fin.error || 'Could not finish the upload.');
-          return fin;
+          // Best effort: a picture of the video becomes its poster (never blocks or fails the upload).
+          return capturePoster(file).then(function (blob) {
+            if (!blob) return fin;
+            var fd = new FormData(); fd.append('name', fin.name); fd.append('file', blob, 'poster.jpg');
+            return post('poster', csrf, { body: fd }).then(function () { return fin; }, function () { return fin; });
+          }, function () { return fin; });
         }, function (err) {
           post('abort', csrf, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: init.id }) });
           throw err;

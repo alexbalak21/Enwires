@@ -26,7 +26,8 @@ define('ASSETS_URL', '/');
 //   - root pages (index.php, product.php, contact.php) default to 'en'
 //   - /fr/, /zh/, /ja/ wrapper pages set $lang explicitly before requiring
 //     the matching root page
-if (!isset($lang) || !in_array($lang, ['en', 'fr', 'zh', 'ja'], true)) {
+require_once __DIR__ . '/languages-core.php';
+if (!isset($lang) || !in_array($lang, enw_enabled_langs(), true)) {
     $lang = 'en';
 }
 define('CURRENT_LANG', $lang);
@@ -34,12 +35,10 @@ define('CURRENT_LANG', $lang);
 // prefix    = URL folder for this language ('' for the default/English root)
 // html_lang = BCP47 tag for <html lang="..."> and hreflang links
 // og_locale = Open Graph locale format (used by Facebook/LinkedIn previews)
-$GLOBALS['LANGUAGES'] = [
-    'en' => ['label' => 'EN',   'name' => 'English',  'prefix' => '',    'html_lang' => 'en',      'og_locale' => 'en_US'],
-    'fr' => ['label' => 'FR',   'name' => 'Français',  'prefix' => 'fr/', 'html_lang' => 'fr',      'og_locale' => 'fr_FR'],
-    'zh' => ['label' => '中文', 'name' => '中文',       'prefix' => 'zh/', 'html_lang' => 'zh-Hans', 'og_locale' => 'zh_CN'],
-    'ja' => ['label' => 'JA',   'name' => '日本語',      'prefix' => 'ja/', 'html_lang' => 'ja',      'og_locale' => 'ja_JP'],
-];
+$GLOBALS['LANGUAGES'] = [];
+foreach (enw_enabled_langs() as $code) {
+    $GLOBALS['LANGUAGES'][$code] = enw_known_languages()[$code];
+}
 
 // Root-absolute path prefix for internal page links in the current
 // language, e.g. '/' for English, '/fr/' for French.

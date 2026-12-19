@@ -9,7 +9,7 @@ require_once dirname(__DIR__, 2) . '/includes/layout-core.php';
 
 define('PS_MAX_PAGES', 60);
 define('PS_MAX_REDIRECTS', 300);
-define('PS_MAX_BACKUPS', 30);
+define('PS_MAX_BACKUPS', 200);
 
 // --- low level ----------------------------------------------------------------
 
@@ -154,8 +154,9 @@ function ps_remap_ids(array $list, array &$map) {
 function ps_duplicate_content($from, $to) {
     $map = [];
     $newList = ps_remap_ids(enw_page_structure($from), $map);
+    $targetOldIds = enw_collect_block_ids(enw_page_structure($to));   // empty for a new page
     $defaults = enw_page_defaults($from);
-    foreach (enw_page_langs() as $l) {
+    foreach (enw_known_langs() as $l) {
         $data = cs_load($l);
         $blocks = (isset($data['blocks']) && is_array($data['blocks'])) ? $data['blocks'] : [];
         foreach ($map as $oldId => $newId) {
@@ -165,9 +166,12 @@ function ps_duplicate_content($from, $to) {
                 $blocks[$newId] = $defaults['texts'][$l][$oldId];
             }
         }
+        foreach ($targetOldIds as $oid) unset($blocks[$oid]);
         $data['blocks'] = $blocks;
         if (isset($data[$from]['meta']) && is_array($data[$from]['meta'])) {
             cs_set($data, "$to.meta", $data[$from]['meta']);
+        } elseif (isset($data[$to]['meta'])) {
+            unset($data[$to]['meta']);
         }
         cs_save($l, $data);
     }
@@ -202,7 +206,7 @@ function ps_create_page($label, $slug, $copyFrom = '') {
     $pages = enw_pages_all();
     $pages[$key] = [
         'template' => 'blocks', 'status' => 'draft', 'slugs' => ['en' => $slug], 'label' => $label,
-        'noindex' => false, 'url' => true, 'system' => false, 'created' => gmdate('c'),
+        'noindex' => true,   // hidden from search engines until the editor decides otherwise (Pages > Settings) 'url' => true, 'system' => false, 'created' => gmdate('c'),
     ];
     if ($copyFrom !== '' && !ps_duplicate_content($copyFrom, $key)) {
         return ['ok' => false, 'error' => 'Could not copy the blocks (check that content/ is writable).'];
@@ -363,7 +367,7 @@ function ps_delete_page($key) {
         return ['ok' => false, 'error' => 'Only archived pages can be deleted.'];
     }
     $ids = enw_collect_block_ids(enw_page_structure($key));
-    foreach (enw_page_langs() as $l) {
+    foreach (enw_known_langs() as $l) {
         $data = cs_load($l);
         foreach ($ids as $id) unset($data['blocks'][$id]);
         unset($data[$key]);
@@ -450,4 +454,32 @@ function ps_redirect_add($from, $lang, $to, $code) {
 function ps_redirect_delete($id) {
     $list = array_values(array_filter(enw_redirects_all(), fn($r) => $r['id'] !== $id));
     return ps_save_redirects($list);
+}
+
+
+/**
+ * Go live: replace the content of $target (blocks, texts of every language, search-engine texts) with a copy
+ * of $source's. The address, name and settings of $target stay. The state it replaces is kept in its history,
+ * so this can be undone from History. Optionally archive $source and send its address to $target.
+ */
+function ps_replace_content($target, $source, $archiveSource = false) {
+    $pages = enw_pages_all();
+    $blocks = enw_block_pages();
+    if ($target === $source || !isset($blocks[$target]) || !isset($blocks[$source]) || $target === 'library' || $source === 'library') {
+        return ['ok' => false, 'error' => 'Choose two different pages.'];
+    }
+    if ($archiveSource && !empty($pages[$source]['system'])) {
+        return ['ok' => false, 'error' => 'A built-in page cannot be archived: untick that option.'];
+    }
+    hs_ensure_baseline($target);
+    hs_save_version($target, 'Before replacing the content with "' . ($pages[$source]['label'] ?? $source) . '"');
+    if (!ps_duplicate_content($source, $target)) {
+        return ['ok' => false, 'error' => 'Could not copy the blocks (check that content/ is writable).'];
+    }
+    hs_save_version($target, 'Content replaced with a copy of "' . ($pages[$source]['label'] ?? $source) . '"');
+    if ($archiveSource) {
+        $r = ps_archive_page($source, $target);
+        if (!$r['ok']) return ['ok' => true, 'warning' => 'Content replaced, but the old page could not be archived: ' . $r['error']];
+    }
+    return ['ok' => true];
 }

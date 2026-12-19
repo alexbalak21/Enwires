@@ -10,8 +10,9 @@ require_once __DIR__ . '/content-store.php';
 require_once dirname(__DIR__, 2) . '/includes/blocks-core.php';
 require_once __DIR__ . '/uploads.php';
 
-define('BS_LANGS', ['en', 'fr', 'zh', 'ja']);
-define('BS_MAX_STRUCTURE_BACKUPS', 30);
+require_once dirname(__DIR__, 2) . '/includes/languages-core.php';
+define('BS_LANGS', enw_known_langs());   // every known language: content of a disabled language is kept
+define('BS_MAX_STRUCTURE_BACKUPS', 200);
 
 /** JSON response helper for the AJAX endpoints. */
 function bs_json($data, $status = 200) {
@@ -170,6 +171,8 @@ function bs_save_page($page, $lang, array $draftBlocks, array $meta, $baseRev) {
         ];
     }
 
+    hs_ensure_baseline($page);   // page history: keep the state we are about to replace
+
     [$newStructure, $newTexts] = enw_split_draft($draftBlocks, $lang);
 
     $structure = enw_structure_load();
@@ -224,6 +227,8 @@ function bs_save_page($page, $lang, array $draftBlocks, array $meta, $baseRev) {
         }
     }
 
+    hs_save_version($page, 'Saved in ' . strtoupper($lang));
+
     // Return the cleaned blocks so the editor shows exactly what was stored
     // (new ids assigned, text cleaned, ...).
     return [
@@ -232,3 +237,5 @@ function bs_save_page($page, $lang, array $draftBlocks, array $meta, $baseRev) {
         'blocks' => enw_page_resolved($page, $lang),
     ];
 }
+
+require_once __DIR__ . '/history-store.php';   // (history-store.php needs the functions above)

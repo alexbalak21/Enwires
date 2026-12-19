@@ -18,11 +18,11 @@ RewriteRule ^(package(-lock)?\.json|node_modules)(/|$) - [F,L]
 # 1. Old .php addresses -> clean URLs (permanent redirect, keeps search rankings)
 RewriteRule ^index\.php$ / [R=301,L]
 RewriteRule ^(product|contact)\.php$ /$1 [R=301,L]
-RewriteRule ^(fr|zh|ja)/index\.php$ /$1/ [R=301,L]
-RewriteRule ^(fr|zh|ja)/(product|contact)\.php$ /$1/$2 [R=301,L]
+RewriteRule ^([a-z]{2})/index\.php$ /$1/ [R=301,L]
+RewriteRule ^([a-z]{2})/(product|contact)\.php$ /$1/$2 [R=301,L]
 
 # 2. Language prefixes always go to the router (the old fr/, zh/, ja/ folders are no longer needed)
-RewriteRule ^(fr|zh|ja)(/.*)?$ router.php [L,QSA]
+RewriteRule ^([a-z]{2})(/.*)?$ router.php [L,QSA]
 
 # 3. The home page
 RewriteRule ^$ router.php [L,QSA]

@@ -5,7 +5,7 @@ require_once __DIR__ . '/includes/auth.php';
 admin_require_login();
 require_once __DIR__ . '/includes/layout-store.php';
 
-$languages = ['en' => 'English', 'fr' => 'Français', 'zh' => '中文', 'ja' => '日本語'];
+$languages = enw_admin_languages();
 $lang = $_GET['lang'] ?? 'en';
 if (!cs_valid_lang($lang)) {
     $lang = 'en';

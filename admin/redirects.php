@@ -6,7 +6,7 @@ admin_require_login();
 require_once __DIR__ . '/includes/pages-store.php';
 
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
-$languages = ['*' => 'All languages', 'en' => 'English', 'fr' => 'Français', 'zh' => '中文', 'ja' => '日本語'];
+$languages = ['*' => 'All languages'] + enw_admin_languages();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_verify_csrf()) {
@@ -34,7 +34,7 @@ if ($test !== '') {
     $path = '/' . trim((string) parse_url($test, PHP_URL_PATH), '/');
     $lg = 'en';
     $rest = ltrim($path, '/');
-    if (preg_match('#^(fr|zh|ja)(?:/(.*))?$#', $rest, $m)) { $lg = $m[1]; $rest = $m[2] ?? ''; }
+    if (preg_match('#^(' . implode('|', array_diff(enw_page_langs(), ['en'])) . ')(?:/(.*))?$#', $rest, $m)) { $lg = $m[1]; $rest = $m[2] ?? ''; }
     $rest = strtolower(trim($rest, '/'));
     $k = enw_page_find($lg, $rest, true);
     if ($k !== null) {

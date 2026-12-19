@@ -9,20 +9,11 @@ require_once __DIR__ . '/blocks-core.php';
 /**
  * Safe rich text. Everything is HTML-escaped first, then a tiny allow-list
  * is switched back on: the entities editors already type (&mdash; &ndash;
- * &times; ...) and <strong>, <em>, <br>. Nothing else (no scripts, no
- * links, no attributes) can get through.
+ * &times; ...), bold / italic / underline, <br>, links and <span> with an approved text style.
+ * Everything else is removed: see includes/html-core.php.
  */
 function enw_rich($s) {
-    $s = htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $s = preg_replace(
-        '/&amp;(#[0-9]{1,6}|#x[0-9a-fA-F]{1,6}|mdash|ndash|times|nbsp|hellip|rsquo|lsquo|rdquo|ldquo|amp|copy|reg|trade|deg|plusmn|middot|laquo|raquo);/',
-        '&$1;',
-        $s
-    );
-    $s = preg_replace('/&lt;(strong|em)&gt;/i', '<$1>', $s);
-    $s = preg_replace('/&lt;\/(strong|em)&gt;/i', '</$1>', $s);
-    $s = preg_replace('/&lt;br\s*\/?&gt;/i', '<br>', $s);
-    return $s;
+    return enw_html_inline($s);
 }
 
 /** Safe value for an HTML attribute (entities like &mdash; become real characters). */

@@ -77,6 +77,24 @@ if ($action === 'init') {
     bs_json(['ok' => true, 'id' => $id, 'chunk' => $chunk]);
 }
 
+if ($action === 'poster') {   // a picture of the video, captured by the browser at upload: assets/video/<name>.jpg
+    $name = enw_clean_video_name($_POST['name'] ?? '');
+    $file = $_FILES['file'] ?? null;
+    if ($name === '' || !enw_video_exists($name) || !$file || $file['error'] !== UPLOAD_ERR_OK || $file['size'] > 1048576) {
+        bs_json(['ok' => false, 'error' => 'No usable poster.'], 400);
+    }
+    $info = @getimagesize($file['tmp_name']);
+    if (!$info || $info[2] !== IMAGETYPE_JPEG || !function_exists('imagecreatefromjpeg')) {
+        bs_json(['ok' => false, 'error' => 'The poster must be a JPEG.'], 400);
+    }
+    $im = @imagecreatefromjpeg($file['tmp_name']);     // re-encoded: no metadata, no surprises
+    if (!$im) bs_json(['ok' => false, 'error' => 'Unreadable poster.'], 400);
+    $target = ENW_VIDEO_DIR . '/' . pathinfo($name, PATHINFO_FILENAME) . '.jpg';
+    $ok = imagejpeg($im, $target, 82);
+    imagedestroy($im);
+    bs_json(['ok' => (bool) $ok]);
+}
+
 $id = vu_id($_POST['id'] ?? ($_GET['id'] ?? ''));
 if ($action === 'finish' || $action === 'abort') {
     $body = json_decode((string) file_get_contents('php://input'), true);

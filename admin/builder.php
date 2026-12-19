@@ -6,7 +6,7 @@ admin_require_login();
 require_once __DIR__ . '/includes/blocks-store.php';
 
 $pages = enw_block_pages();
-$languages = ['en' => 'English', 'fr' => 'Français', 'zh' => '中文', 'ja' => '日本語'];
+$languages = enw_admin_languages();
 
 $page = $_GET['page'] ?? '';
 $lang = $_GET['lang'] ?? '';
@@ -36,6 +36,7 @@ $boot = [
     'csrf'       => admin_csrf_token(),
     'types'      => $types,
     'videos'     => enw_video_list(),
+    'textStyles' => array_map(fn($k, $s) => ['key' => $k, 'label' => $s[0], 'class' => $s[1]], array_keys(enw_text_styles()), array_values(enw_text_styles())),
     'links'      => enw_link_options(),
     'library'    => bs_image_library(),
     'imgBase'    => '/assets/img/',
@@ -69,6 +70,7 @@ $bootJson = json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES |
       <?php endforeach; ?>
     </nav>
   </div>
+  <a class="bd-hist" href="history.php?page=<?php echo urlencode($page); ?>" title="Earlier versions of this page">History</a>
   <div class="bd-switch" role="group" aria-label="Preview width">
     <button type="button" data-device="desktop" class="is-active" title="Desktop">Desktop</button>
     <button type="button" data-device="tablet" title="Tablet">Tablet</button>

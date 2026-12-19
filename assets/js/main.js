@@ -16,6 +16,20 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // --- YouTube / Vimeo: nothing is loaded from them until the visitor presses play -------
+  document.querySelectorAll('[data-enw-embed]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var f = document.createElement('iframe');
+      f.src = btn.getAttribute('data-enw-embed');
+      f.title = btn.getAttribute('data-enw-embed-title') || 'Video';
+      f.className = 'absolute inset-0 h-full w-full';
+      f.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+      f.setAttribute('allowfullscreen', '');
+      f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      btn.parentNode.replaceChild(f, btn);
+    });
+  });
+
   // --- silent looping videos -------------------------------------------------
   // Start when scrolled into view, stop when out of view, never autoplay for visitors who asked for
   // reduced motion, and always offer a pause button (WCAG 2.2.2). Without JS the poster image shows.

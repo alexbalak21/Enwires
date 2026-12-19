@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['vd_flash'] = ['error', 'This video is still used on: ' . implode(', ', array_values($use)) . '. Remove it from those blocks first.'];
         } else {
             @unlink(ENW_VIDEO_DIR . '/' . $name);
+            @unlink(ENW_VIDEO_DIR . '/' . pathinfo($name, PATHINFO_FILENAME) . '.jpg');   // its poster
             $_SESSION['vd_flash'] = ['success', 'Video deleted.'];
         }
     }

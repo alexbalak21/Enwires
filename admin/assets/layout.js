@@ -252,8 +252,14 @@
       el('span', { class: 'field-label', text: 'Logo (all languages)' }),
       imagePicker(function () { return D.logo; }, function (v) { D.logo = v; changed(); })
     ]);
+    var wordmark = el('div', { class: 'field' }, [
+      el('span', { class: 'field-label', text: 'Wordmark image (all languages): replaces the brand name and tagline next to the logo' }),
+      imagePicker(function () { return D.wordmark; }, function (v) { D.wordmark = v; changed(); }),
+      el('p', { class: 'field-hint', text: 'SVG is best (sharp at any size), or a PNG with a transparent background. Leave empty to keep the text.' })
+    ]);
     return [
       logo,
+      wordmark,
       textControl('Logo description for screen readers', D.logo_alt, isEn ? '' : EN.logo_alt, false, function (v) { D.logo_alt = v; changed(); }),
       textControl('Brand name (all languages)', D.brand_name, '', false, function (v) { D.brand_name = v; changed(); }),
       textControl('Tagline (under the brand name)', D.tagline, isEn ? '' : EN.tagline, false, function (v) { D.tagline = v; changed(); },

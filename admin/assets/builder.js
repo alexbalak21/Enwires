@@ -117,7 +117,37 @@
 
   // --- form controls -----------------------------------------------------
 
-  function textControl(label, value, placeholder, multiline, onInput, maxHint) {
+  /** Formatting buttons above a text field: they insert the safe HTML tags the site accepts. */
+  function richToolbar(input) {
+    function fire() { input.dispatchEvent(new Event('input')); }
+    function wrap(open, close) {
+      var s = input.selectionStart, e = input.selectionEnd, v = input.value, sel = v.slice(s, e);
+      input.value = v.slice(0, s) + open + sel + close + v.slice(e);
+      input.focus();
+      input.setSelectionRange(s + open.length, s + open.length + sel.length);
+      fire();
+    }
+    function btn(text, title, fn, style) {
+      return el('button', { type: 'button', class: 'bd-rt-btn', title: title, text: text, style: style || '', onclick: fn });
+    }
+    var style = el('select', { class: 'bd-rt-select', 'aria-label': 'Text style' });
+    style.appendChild(el('option', { value: '', text: 'Style…' }));
+    (boot.textStyles || []).forEach(function (s) { style.appendChild(el('option', { value: s.class, text: s.label })); });
+    style.addEventListener('change', function () { if (style.value) wrap('<span class="' + style.value + '">', '</span>'); style.value = ''; });
+    return el('div', { class: 'bd-rtbar' }, [
+      btn('B', 'Bold', function () { wrap('<strong>', '</strong>'); }, 'font-weight:700'),
+      btn('I', 'Italic', function () { wrap('<em>', '</em>'); }, 'font-style:italic'),
+      btn('U', 'Underline', function () { wrap('<u>', '</u>'); }, 'text-decoration:underline'),
+      btn('Link', 'Make a link', function () {
+        var url = prompt('Link address (https://… or /page)', 'https://');
+        if (url) wrap('<a href="' + url.replace(/"/g, '&quot;') + '">', '</a>');
+      }),
+      btn('↵', 'Line break', function () { wrap('<br>', ''); }),
+      style
+    ]);
+  }
+
+  function textControl(label, value, placeholder, multiline, onInput, maxHint, rich) {
     var input = multiline ? el('textarea', { rows: 3 }) : el('input', { type: 'text' });
     input.value = value || '';
     if (placeholder) input.placeholder = placeholder;
@@ -135,7 +165,21 @@
     refreshCount();
     return el('div', { class: 'field' }, [
       el('label', { class: 'field-label' }, [label, count]),
+      rich ? richToolbar(input) : null,
       input
+    ]);
+  }
+
+  /** The HTML block: a code-style box (HTML is cleaned on the server; see the hint). */
+  function htmlControl(b, fd) {
+    var name = fd.name, enV = enField(b.id, name) || '';
+    var ta = el('textarea', { rows: 14, class: 'bd-code', spellcheck: 'false' });
+    ta.value = b.fields[name] || '';
+    if (!isEn && enV) ta.placeholder = enV;
+    ta.addEventListener('input', function () { b.fields[name] = ta.value; markDirty(); });
+    return el('div', { class: 'field' }, [
+      el('label', { class: 'field-label', text: fd.label }), ta,
+      el('p', { class: 'field-hint', text: 'Allowed: headings, paragraphs, lists, tables, links, images, simple videos, class="…" (Tailwind) and a few style="…" properties. Scripts, iframes and forms are removed (unless an admin enabled trusted mode in Settings).' })
     ]);
   }
 
@@ -252,7 +296,10 @@
       case 'textarea':
         return textControl(fd.label, b.fields[name], isEn ? '' : enText(b.id, name), fd.type === 'textarea', function (v) {
           b.fields[name] = v; onSummary(); markDirty();
-        });
+        }, undefined, !fd.plain);
+
+      case 'html':
+        return htmlControl(b, fd);
 
       case 'select':
         return selectControl(fd.label, fd.options, b.fields[name], function (v) { b.fields[name] = v; markDirty(); });
@@ -480,6 +527,7 @@
         case 'blocks':
         case 'repeater': f[fd.name] = []; break;
         case 'video': f[fd.name] = { src: '', label: '' }; break;
+        case 'html': f[fd.name] = ''; break;
         case 'checkbox': f[fd.name] = !!fd.default; break;
         case 'color': f[fd.name] = fd.default || '#000000'; break;
         case 'select':

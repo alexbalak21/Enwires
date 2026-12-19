@@ -30,4 +30,6 @@
     <?php endif; ?>
   </div>
 </header>
-<main class="admin-main<?php echo isset($mainClass) ? ' ' . $mainClass : ''; ?>">
+<main class="admin-main<?php echo isset($mainClass) ? ' ' . $mainClass : ''; ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/version.php'; if (enw_upgrade_needed() && basename($_SERVER['SCRIPT_NAME']) !== 'upgrade.php'): ?><div class="alert alert-error">Enwires <?php echo ENW_VERSION; ?> is installed but the data has not been upgraded yet. <a href="upgrade.php"><strong>Run the upgrade</strong></a>.</div><?php endif; ?>
+">

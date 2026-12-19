@@ -79,7 +79,7 @@ $ogImage      = rtrim(SITE_URL, '/') . '/' . (isset($pageImage) ? $pageImage : '
 <link rel="alternate icon" href="<?php echo ASSETS_URL; ?>assets/img/logo.png">
 <link rel="apple-touch-icon" href="<?php echo ASSETS_URL; ?>assets/img/logo.png">
 </head>
-<body>
+<body<?php echo enw_language_justify(CURRENT_LANG) ? ' class="justify-text"' : ''; ?>>
 
 <header class="sticky top-0 z-50 border-b border-line bg-charcoal/92 backdrop-blur-[6px]">
   <div class="wrap flex h-[76px] items-center justify-between">
@@ -87,12 +87,16 @@ $ogImage      = rtrim(SITE_URL, '/') . '/' . (isset($pageImage) ? $pageImage : '
       <?php if ($L['brand']['logo'] !== ''): ?>
       <img src="<?php echo enw_img_src($L['brand']['logo']); ?>" alt="<?php echo enw_attr($L['brand']['logo_alt']); ?>" class="h-[34px] w-auto">
       <?php endif; ?>
+      <?php if (!empty($L['brand']['wordmark'])): ?>
+      <img src="<?php echo enw_img_src($L['brand']['wordmark']); ?>" alt="<?php echo enw_attr($brandName); ?>" class="h-[28px] w-auto max-[720px]:h-[22px]">
+      <?php else: ?>
       <span class="flex flex-col leading-[1.1]">
         <span class="font-display text-[1.2rem] font-bold tracking-[.02em] text-red"><?php echo htmlspecialchars($brandName); ?></span>
         <?php if ($L['brand']['tagline'] !== ''): ?>
         <span class="text-[.68rem] text-ink-dim"><?php echo enw_rich($L['brand']['tagline']); ?></span>
         <?php endif; ?>
       </span>
+      <?php endif; ?>
     </a>
 
     <button class="hidden flex-col gap-[5px] cursor-pointer border-0 bg-transparent p-2 max-[720px]:flex" id="navToggle" aria-expanded="false" aria-controls="siteNav" aria-label="<?php echo enw_attr($L['toggle_aria'] !== '' ? $L['toggle_aria'] : 'Menu'); ?>">

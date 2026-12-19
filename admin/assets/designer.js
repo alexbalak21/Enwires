@@ -14,8 +14,8 @@
   boot.compiled.forEach(function (c) { compiled[c] = true; });
   var compiledList = boot.compiled.slice().sort();
   var state = { tree: boot.tree, sel: null, key: boot.key, w: 1280, len: 'short', dirty: false };
-  var KINDS = { box: 'Container', heading: 'Heading', text: 'Text', button: 'Button', image: 'Photo', video: 'Video', slot: 'Slot for blocks', repeat: 'Repeated list' };
-  var ICON = { box: '▢', heading: 'H', text: '¶', button: '⬭', image: '▨', video: '▶', slot: '⊕', repeat: '≣' };
+  var KINDS = { box: 'Container', heading: 'Heading', text: 'Text', button: 'Button', image: 'Photo', video: 'Video', html: 'HTML', slot: 'Slot for blocks', repeat: 'Repeated list' };
+  var ICON = { box: '▢', heading: 'H', text: '¶', button: '⬭', image: '▨', video: '▶', html: '</>', slot: '⊕', repeat: '≣' };
   var $ = function (id) { return document.getElementById(id); };
   var seq = 0;
 
@@ -62,7 +62,7 @@
   }
   function newNode(kind) {
     var used = usedFields(), i = 1, field = null;
-    if (['heading', 'text', 'button', 'image', 'video', 'slot', 'repeat'].indexOf(kind) >= 0) {
+    if (['heading', 'text', 'button', 'image', 'video', 'html', 'slot', 'repeat'].indexOf(kind) >= 0) {
       do { field = kind + '_' + i++; } while (used[field] || used[field + '_link']);
     }
     var n = { id: 'e' + (++seq), kind: kind, tag: boot.tags[kind][0], class: '' };

@@ -68,6 +68,7 @@ function enw_layout_default_shared() {
     return [
         'brand_name'        => 'ENWIRES',
         'logo'              => 'logo.png',
+        'wordmark'          => '',
         'show_lang_switch'  => true,
         'nav' => [
             ['id' => 'n_home',    'kind' => 'page', 'page' => 'home',    'url' => '', 'new_tab' => false],
@@ -165,6 +166,7 @@ function enw_layout_shared() {
     return [
         'brand_name'       => $brand !== '' ? $brand : $d['brand_name'],
         'logo'             => array_key_exists('logo', $s) ? enw_clean_filename($s['logo']) : $d['logo'],
+        'wordmark'         => array_key_exists('wordmark', $s) ? enw_clean_filename($s['wordmark']) : $d['wordmark'],
         'show_lang_switch' => array_key_exists('show_lang_switch', $s) ? !empty($s['show_lang_switch']) : $d['show_lang_switch'],
         'nav'              => $nav,
         'footer_same_nav'  => array_key_exists('footer_same_nav', $s) ? !empty($s['footer_same_nav']) : $d['footer_same_nav'],
@@ -257,6 +259,7 @@ function enw_layout_build($lang, array $shared, array $bag, array $enBag) {
         'brand' => [
             'name'     => $shared['brand_name'],
             'logo'     => $shared['logo'],
+            'wordmark' => $shared['wordmark'],
             'logo_alt' => $pick('logo_alt'),
             'tagline'  => $pick('tagline'),
         ],
@@ -303,6 +306,7 @@ function enw_layout_flat(array $shared, array $bag, $isEn) {
     return [
         'brand_name'        => $shared['brand_name'],
         'logo'              => $shared['logo'],
+        'wordmark'          => $shared['wordmark'],
         'show_lang_switch'  => $shared['show_lang_switch'],
         'footer_same_nav'   => $shared['footer_same_nav'],
         'footer_location'   => $shared['footer_location'],
@@ -345,6 +349,7 @@ function enw_layout_split_draft(array $d) {
     $shared = [
         'brand_name'        => $brand !== '' ? $brand : $defaults['brand_name'],
         'logo'              => enw_clean_filename($d['logo'] ?? ''),
+        'wordmark'          => enw_clean_filename($d['wordmark'] ?? ''),
         'show_lang_switch'  => !empty($d['show_lang_switch']),
         'nav'               => $nav,
         'footer_same_nav'   => !empty($d['footer_same_nav']),

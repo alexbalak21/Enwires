@@ -4,12 +4,7 @@ admin_require_login();
 require_once __DIR__ . '/includes/field-schema.php';
 
 $schema = require __DIR__ . '/includes/field-schema.php';
-$languages = [
-    'en' => 'English',
-    'fr' => 'Français',
-    'zh' => '中文',
-    'ja' => '日本語',
-];
+$languages = enw_admin_languages();
 
 $pageTitle = 'Dashboard';
 require __DIR__ . '/includes/layout-header.php';

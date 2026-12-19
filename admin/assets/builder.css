@@ -129,3 +129,12 @@ body.builder { height: 100vh; display: flex; flex-direction: column; overflow: h
 .bd-nested { border-left: 3px solid #FF1400; padding-left: 10px; }
 .bd-nested-rows .bd-card { margin-bottom: 8px; background: #fcfcfc; }
 .bd-card-nested .bd-card-head { cursor: pointer; }
+
+/* rich-text toolbar and HTML box */
+.bd-rtbar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; align-items: center; }
+.bd-rt-btn { border: 1px solid #ccc; background: #fff; border-radius: 3px; min-width: 28px; height: 26px; padding: 0 7px; font: inherit; font-size: .8rem; cursor: pointer; }
+.bd-rt-btn:hover { background: #fff1ef; border-color: #FF1400; }
+.bd-rt-select { height: 26px; border: 1px solid #ccc; border-radius: 3px; font: inherit; font-size: .8rem; background: #fff; }
+textarea.bd-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; line-height: 1.45; tab-size: 2; white-space: pre; overflow: auto; }
+
+.bd-hist { font-size: .85rem; color: inherit; margin: 0 10px; text-decoration: underline; white-space: nowrap; }

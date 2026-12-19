@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/uploads.php';
 require_once __DIR__ . '/includes/render-fields.php';
 
 $schema = require __DIR__ . '/includes/field-schema.php';
-$languages = ['en' => 'English', 'fr' => 'Français', 'zh' => '中文', 'ja' => '日本語'];
+$languages = enw_admin_languages();
 $assetsBaseUrl = '/';
 
 $page = $_GET['page'] ?? ($_POST['page'] ?? '');

@@ -6,7 +6,7 @@ admin_require_login();
 require_once __DIR__ . '/includes/pages-store.php';
 
 function h($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
-$languages = ['en' => 'English', 'fr' => 'Français', 'zh' => '中文', 'ja' => '日本語'];
+$languages = enw_admin_languages();
 
 function pg_flash($type, $text) { $_SESSION['pg_flash'] = ['type' => $type, 'text' => $text]; }
 function pg_go($qs = '') { header('Location: pages.php' . $qs); exit; }
@@ -39,6 +39,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         pg_flash($r['ok'] ? 'success' : 'error', $r['ok'] ? 'Saved. If an address changed, the old one now redirects to the new one.' : $r['error']);
         pg_go('?edit=' . urlencode($key));
+    }
+    if ($action === 'replace') {
+        $r = ps_replace_content((string) ($_POST['target'] ?? ''), (string) ($_POST['source'] ?? ''), !empty($_POST['archive_source']));
+        pg_flash($r['ok'] ? (isset($r['warning']) ? 'error' : 'success') : 'error',
+                 $r['ok'] ? ($r['warning'] ?? 'Content replaced. The previous content is in the page\'s History if you need it back.') : $r['error']);
+        pg_go();
     }
     if ($action === 'duplicate') {
         $src = enw_page_get($key);
@@ -209,6 +215,7 @@ require __DIR__ . '/includes/layout-header.php';
           <td><span class="you-tag"><?php echo h($p['status']); ?></span><?php echo $p['noindex'] && $p['url'] ? ' <span class="field-hint">noindex</span>' : ''; ?></td>
           <td class="users-table-actions">
             <a href="builder.php?page=<?php echo urlencode($k); ?>&amp;lang=en">Edit blocks</a>
+            <a href="history.php?page=<?php echo urlencode($k); ?>">History</a>
             <?php if ($p['url']): ?><a href="pages.php?edit=<?php echo urlencode($k); ?>">Settings</a><?php endif; ?>
             <?php if ($p['url']): ?>
             <form method="post" style="display:inline;">
@@ -224,6 +231,20 @@ require __DIR__ . '/includes/layout-header.php';
   </div>
 
   <div class="panel">
+    <h2>Go live: replace a page with another</h2>
+    <p class="field-hint">Built-in pages (Home, Product, Contact) cannot take another page's address. Instead, copy the content of your new version into them: their address, menu entry and search ranking stay. The old content is kept in the page's History.</p>
+    <form method="post" onsubmit="return confirm('Replace the content of the first page with a copy of the second? The old content stays in its History.');">
+      <?php echo admin_csrf_field(); ?><input type="hidden" name="action" value="replace">
+      <div class="pg-slug-row"><label for="rp_target" style="width:auto">Replace the content of</label>
+        <select id="rp_target" name="target"><?php foreach (enw_block_pages() as $k => $lab): if ($k === 'library' || $k === 'notfound') continue; ?><option value="<?php echo h($k); ?>"><?php echo h($lab); ?></option><?php endforeach; ?></select></div>
+      <div class="pg-slug-row"><label for="rp_source" style="width:auto">with a copy of</label>
+        <select id="rp_source" name="source"><?php foreach (enw_block_pages() as $k => $lab): if ($k === 'library') continue; ?><option value="<?php echo h($k); ?>"><?php echo h($lab); ?></option><?php endforeach; ?></select></div>
+      <label class="pg-inline"><input type="checkbox" name="archive_source" value="1"> Then archive the second page and send its address to the first (when it is not a built-in page)</label>
+      <button type="submit" class="btn-secondary">Replace content</button>
+    </form>
+  </div>
+
+  <div class="panel">
     <h2>Add a page</h2>
     <form method="post">
       <?php echo admin_csrf_field(); ?>
@@ -235,7 +256,7 @@ require __DIR__ . '/includes/layout-header.php';
       <div class="field">
         <label class="field-label" for="new_slug">Address (English)</label>
         <div class="pg-slug-row"><span class="pg-slug-prefix">/</span><input type="text" id="new_slug" name="slug" maxlength="60" placeholder="about-us" pattern="[a-z0-9]+(-[a-z0-9]+)*"></div>
-        <p class="field-hint">Leave empty to build it from the name. You can give French, Chinese and Japanese addresses afterwards.</p>
+        <p class="field-hint">Leave empty to build it from the name. You can give each language its own address afterwards. New pages start hidden from search engines: untick that in the page's settings when it goes live.</p>
       </div>
       <div class="field">
         <label class="field-label" for="copy_from">Start from</label>

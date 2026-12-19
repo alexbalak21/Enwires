@@ -122,6 +122,7 @@ function bt_sample_fields(array $fields, $imageSrc, $long = false, array $overri
             case 'link':     $out[$n] = $fd['default'] ?? 'contact.php'; break;
             case 'checkbox': $out[$n] = !empty($fd['default']); break;
             case 'blocks':   $out[$n] = []; break;
+            case 'html':     $out[$n] = '<h3>Sample HTML</h3><p>This is <strong>your own HTML</strong>, with a <a href="/">link</a>.</p><ul><li>First point</li><li>Second point</li></ul>'; break;
             case 'video':    $v0 = enw_video_list(); $out[$n] = ['src' => $v0 ? $v0[0]['name'] : '', 'label' => '']; break;
             case 'image':    $out[$n] = ['src' => $imageSrc, 'alt' => 'Sample']; break;
             case 'gallery':  $out[$n] = [['src' => $imageSrc, 'alt' => 'Sample'], ['src' => $imageSrc, 'alt' => 'Sample'], ['src' => $imageSrc, 'alt' => 'Sample']]; break;

@@ -13,7 +13,7 @@
 @source "../../*.php";
 @source "../js";
 /* Classes typed in the block designer live in this file: the next build compiles them. */
-@source "../../content/block-types.json";
+@source "../../content/*.json";   /* block designs AND texts: classes typed in an HTML block or a text style get compiled too */
 
 /* --- Designer palette ------------------------------------------------------------------
    Common utilities compiled on purpose, so blocks made in the block designer can use them
@@ -26,7 +26,8 @@
 @source inline("font-{light,normal,medium,semibold,bold,display,body}");
 @source inline("text-{left,center,right} uppercase lowercase capitalize italic underline no-underline");
 @source inline("leading-{none,tight,snug,normal,relaxed} tracking-{tight,normal,wide,wider,widest}");
-@source inline("{text,bg,border}-{base,charcoal,paper,paper-2,ink,ink-dim,ink-on-paper,ink-on-paper-dim,red,red-dim,line,line-on-paper,white,black,transparent}");
+@source inline("text-{charcoal,paper,paper-2,ink,ink-dim,ink-on-paper,ink-on-paper-dim,red,red-dim,line,white,black,transparent}");
+@source inline("{bg,border}-{base,charcoal,paper,paper-2,ink,ink-dim,ink-on-paper,ink-on-paper-dim,red,red-dim,line,line-on-paper,white,black,transparent}");
 @source inline("{hover:,}{bg,text}-{red,red-dim,ink,charcoal,paper,base}");
 @source inline("block inline-block inline flex inline-flex grid hidden relative absolute sticky");
 @source inline("flex-{row,col,wrap,nowrap,1} items-{start,center,end,stretch} justify-{start,center,end,between,around} self-{start,center,end}");
@@ -111,6 +112,13 @@
   }
   p { margin: 0 0 1em; max-width: 62ch; }
   :focus-visible { outline: 2px solid var(--color-red); outline-offset: 3px; }
+
+  /* Korean breaks lines between words, not inside them. */
+  html:lang(ko) body { word-break: keep-all; }
+  /* Justified paragraphs, switched on per language in admin/settings.php (class set on <body>).
+     Good for Korean / Chinese / Japanese; for other languages it needs hyphenation to avoid wide gaps. */
+  .justify-text p { text-align: justify; hyphens: auto; }
+  .justify-text:lang(ko) p, .justify-text:lang(ja) p, .justify-text:lang(zh) p { text-justify: inter-character; hyphens: manual; }
   @media (prefers-reduced-motion: reduce) {
     * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   }

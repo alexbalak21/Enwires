@@ -38,6 +38,43 @@ function enw_video_list() {
     return $out;
 }
 
+/** The poster captured when a video was uploaded (assets/video/<name>.jpg), or ''. */
+function enw_video_auto_poster($name) {
+    $base = pathinfo($name, PATHINFO_FILENAME);
+    return is_file(ENW_VIDEO_DIR . '/' . $base . '.jpg') ? (defined('ASSETS_URL') ? ASSETS_URL : '/') . 'assets/video/' . rawurlencode($base) . '.jpg' : '';
+}
+
+/**
+ * A YouTube or Vimeo address => ['src' => privacy-friendly embed address, 'provider' => ...] or null.
+ * Only these two providers are accepted, and only the video id is kept.
+ */
+function enw_video_embed_info($url) {
+    $url = trim((string) $url);
+    if ($url === '' || strlen($url) > 300) return null;
+    if (preg_match('~^https?://(?:www\.|m\.)?youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|embed/|shorts/|live/)([A-Za-z0-9_-]{11})~', $url, $m)
+        || preg_match('~^https?://youtu\.be/([A-Za-z0-9_-]{11})~', $url, $m)) {
+        return ['provider' => 'youtube', 'src' => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?autoplay=1&rel=0'];
+    }
+    if (preg_match('~^https?://(?:www\.)?vimeo\.com/(?:video/)?([0-9]{6,12})~', $url, $m) || preg_match('~^https?://player\.vimeo\.com/video/([0-9]{6,12})~', $url, $m)) {
+        return ['provider' => 'vimeo', 'src' => 'https://player.vimeo.com/video/' . $m[1] . '?autoplay=1&dnt=1'];
+    }
+    return null;
+}
+
+/**
+ * YouTube / Vimeo without loading anything third-party until the visitor clicks: a poster and a play button;
+ * assets/js/main.js swaps the button for the player.
+ */
+function enw_video_embed_html($url, array $poster, $label = '') {
+    $info = enw_video_embed_info($url);
+    if ($info === null) return '';
+    $posterSrc = enw_clean_filename($poster['src'] ?? '');
+    $img = $posterSrc !== '' ? '<img src="' . enw_img_src($posterSrc) . '" alt="" class="absolute inset-0 h-full w-full object-cover" loading="lazy">' : '';
+    return '<button type="button" class="absolute inset-0 z-10 grid place-items-center bg-black" data-enw-embed="' . enw_attr($info['src']) . '" data-enw-embed-title="' . enw_attr($label) . '" aria-label="' . enw_attr('Play video' . ($label !== '' ? ': ' . $label : '')) . '">'
+         . $img . '<span class="relative grid h-16 w-16 place-items-center rounded-full bg-red text-2xl text-white">▶</span>'
+         . '<span class="relative mt-3 text-[.75rem] text-ink-dim">' . enw_attr($info['provider'] === 'youtube' ? 'YouTube loads when you press play' : 'Vimeo loads when you press play') . '</span></button>';
+}
+
 /**
  * The <video> markup shared by the Video block and the designer's video element.
  *   $video  ['src' => file name, 'label' => text for screen readers]
@@ -56,7 +93,8 @@ function enw_video_html(array $video, array $poster, $mode, $class = '') {
     $label = (string) ($video['label'] ?? '');
     $url = enw_video_url($name);
     $posterSrc = enw_clean_filename($poster['src'] ?? '');
-    $attrs = ' preload="none" playsinline' . ($posterSrc !== '' ? ' poster="' . enw_img_src($posterSrc) . '"' : '')
+    $posterUrl = $posterSrc !== '' ? enw_img_src($posterSrc) : enw_video_auto_poster($name);   // the editor's poster, else the one captured at upload
+    $attrs = ' preload="none" playsinline' . ($posterUrl !== '' ? ' poster="' . enw_attr($posterUrl) . '"' : '')
            . ($label !== '' ? ' aria-label="' . enw_attr($label) . '"' : '');
     $attrs .= $loop ? ' muted loop data-enw-loop' : ' controls';
     $html = '<video' . ($class !== '' ? ' class="' . enw_attr($class) . '"' : '') . $attrs . '>'

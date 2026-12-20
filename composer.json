@@ -1,0 +1,10 @@
+{
+  "name": "enwires/cms",
+  "description": "Enwires CMS: pages compiled to static HTML in public/_site, PHP only for admin, contact form and fallback.",
+  "type": "project",
+  "require": { "php": ">=8.3", "ext-pdo_sqlite": "*", "ext-mbstring": "*", "ext-dom": "*", "ext-gd": "*", "ext-fileinfo": "*" },
+  "scripts": {
+    "test": ["php tests/run.php"],
+    "test:http": ["bash tests/http.sh"]
+  }
+}

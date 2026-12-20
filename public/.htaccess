@@ -1,0 +1,48 @@
+# Apache rules for public/ (the document root). Static pages are compiled into _site/ by "Publish".
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+RewriteEngine On
+
+# One canonical host and HTTPS (edit the host, then uncomment)
+# RewriteCond %{HTTP_HOST} ^www\.enwires\.com$ [NC]
+# RewriteRule ^ https://enwires.com%{REQUEST_URI} [R=301,L]
+# RewriteCond %{HTTPS} off
+# RewriteRule ^ https://enwires.com%{REQUEST_URI} [R=301,L]
+
+# The build folders are never public under their own names (avoids duplicate URLs)
+RewriteRule ^_site(\.next|\.old)?(/|$) - [R=404,L]
+
+# Contact form results (?sent / ?err) must be rendered by PHP, not served from the static file
+RewriteCond %{QUERY_STRING} (^|&)(sent|err)= [OR]
+RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+RewriteRule ^ index.php [L]
+
+# Compiled pages: / -> _site/index.html, /fr/ -> _site/fr/index.html, /product -> _site/product.html
+RewriteCond %{DOCUMENT_ROOT}/_site/index.html -f
+RewriteRule ^$ _site/index.html [L]
+RewriteCond %{DOCUMENT_ROOT}/_site/$1/index.html -f
+RewriteRule ^([a-z]{2})/$ _site/$1/index.html [L]
+RewriteCond %{DOCUMENT_ROOT}/_site/$1.html -f
+RewriteRule ^([a-z0-9][a-z0-9/_-]*)$ _site/$1.html [L]
+
+# Real files (assets, images, sitemap.xml, robots.txt) are served as they are; everything else goes to PHP
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
+
+<FilesMatch "\.(sqlite|sql|log|key|env|tmp)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Header always set Strict-Transport-Security "max-age=31536000"   # once HTTPS is final
+  <FilesMatch "\.(css|js|woff2|jpg|jpeg|png|webp|svg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+</IfModule>

@@ -1,0 +1,194 @@
+/* ==========================================================================
+   Enwires — Tailwind source.  Compiled to public/assets/css/tailwind.css
+   Build:  see README ("Building the CSS").  Never edit tailwind.css by hand.
+   Preflight is NOT imported on purpose: the site keeps its own small base
+   (below), so the look is the same as before the move to Tailwind.
+   ========================================================================== */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+/* Only the public site is scanned (the admin has its own CSS). */
+@source "../../templates";
+@source "../../src";
+@source "../../public/assets/js";
+/* Classes typed in the block designer live in this file: the next build compiles them. */
+
+/* --- Designer palette ------------------------------------------------------------------
+   Common utilities compiled on purpose, so blocks made in the block designer can use them
+   without a rebuild. Anything else still works after `npm run build:css` (the designer shows
+   which classes are pending). Trim this list if you want a smaller stylesheet. */
+@source inline("{p,px,py,pt,pb,pl,pr,m,mt,mb,ml,mr,mx,my,gap,gap-x,gap-y}-{0..12}");
+@source inline("{p,px,py,pt,pb,m,mt,mb,gap}-{14,16,20,24,28,32}");
+@source inline("{mx,ml,mr,my}-auto");
+@source inline("text-{xs,sm,base,lg,xl,2xl,3xl,4xl,5xl,6xl}");
+@source inline("font-{light,normal,medium,semibold,bold,display,body}");
+@source inline("text-{left,center,right} uppercase lowercase capitalize italic underline no-underline");
+@source inline("leading-{none,tight,snug,normal,relaxed} tracking-{tight,normal,wide,wider,widest}");
+@source inline("text-{charcoal,paper,paper-2,ink,ink-dim,ink-on-paper,ink-on-paper-dim,red,red-dim,line,white,black,transparent}");
+@source inline("{bg,border}-{base,charcoal,paper,paper-2,ink,ink-dim,ink-on-paper,ink-on-paper-dim,red,red-dim,line,line-on-paper,white,black,transparent}");
+@source inline("{hover:,}{bg,text}-{red,red-dim,ink,charcoal,paper,base}");
+@source inline("block inline-block inline flex inline-flex grid hidden relative absolute sticky");
+@source inline("flex-{row,col,wrap,nowrap,1} items-{start,center,end,stretch} justify-{start,center,end,between,around} self-{start,center,end}");
+@source inline("grid-cols-{1..6} col-span-{1..6} {sm:,md:,lg:}grid-cols-{1..4} {md:,lg:}{flex-row,flex-col,hidden,block,text-left,text-center}");
+@source inline("rounded rounded-{sm,md,lg,xl,2xl,full,none} border border-{0,2,4,t,b,l,r} border-{solid,dashed} shadow shadow-{sm,md,lg,xl,none}");
+@source inline("max-w-{xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl,prose,none,full} min-h-{screen,full} {w,h}-{full,auto,1/2,1/3,2/3,1/4,3/4,screen}");
+@source inline("object-{cover,contain,center} aspect-{square,video} overflow-{hidden,auto} opacity-{0,25,50,75,100} z-{0,10,20,50}");
+@source inline("{bg-cover,bg-center,bg-no-repeat,bg-fixed} {transition,transition-colors,duration-150,duration-300,ease-in-out}");
+
+
+/* --- Inter, self-hosted (assets/fonts/, SIL Open Font License: see Inter-LICENSE.txt) ----------
+   Variable font, weights 100-900. Two files, each loaded only if the page uses its characters.
+   Inter has no Chinese / Japanese / Korean characters: those fall back to the system fonts
+   listed in --font-display / --font-body below. To use the client's own files, replace the two
+   .woff2 files (keep the names) or edit the src lines. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* --- design tokens ---------------------------------------------------------
+   Colors become utilities: bg-charcoal, text-ink-dim, border-line, ...
+   `static` keeps every variable in the output, because hero.php re-points
+   --color-ink / --color-ink-dim at run time for the "dark text" option. */
+@theme static {
+  --color-base: #444345;
+  --color-charcoal: #2B2B2C;
+  --color-paper: #EFEDEA;
+  --color-paper-2: #E3E0DB;
+  --color-ink: #F5F4F2;
+  --color-ink-dim: #C7C5C6;
+  --color-ink-on-paper: #232223;
+  --color-ink-on-paper-dim: #5C5A58;
+  --color-red: #FF1400;
+  --color-red-dim: #B31000;
+  --color-line: #5C5B5D;
+  --color-line-on-paper: #D3CFC8;
+
+  --font-display: "Inter", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Inter", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  --animate-fade-up: fade-up .7s ease both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* --- base (same as the old style.css) --------------------------------------- */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--color-base);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.12;
+    margin: 0 0 .5em;
+    letter-spacing: -0.01em;
+  }
+  p { margin: 0 0 1em; max-width: 62ch; }
+  :focus-visible { outline: 2px solid var(--color-red); outline-offset: 3px; }
+
+  /* Korean breaks lines between words, not inside them. */
+  html:lang(ko) body { word-break: keep-all; }
+  /* Justified paragraphs, switched on per language in admin/settings.php (class set on <body>).
+     Good for Korean / Chinese / Japanese; for other languages it needs hyphenation to avoid wide gaps. */
+  .justify-text p { text-align: justify; hyphens: auto; }
+  .justify-text:lang(ko) p, .justify-text:lang(ja) p, .justify-text:lang(zh) p { text-justify: inter-character; hyphens: manual; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+}
+
+/* --- components: only what is repeated or cannot be a single utility -------- */
+@layer components {
+  .wrap { @apply mx-auto max-w-[1120px] px-6; }
+
+  /* buttons */
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-[2px] border border-transparent px-[26px] py-[13px]
+           font-display text-[.95rem] font-semibold no-underline transition-colors duration-150;
+  }
+  .btn-primary { @apply bg-red text-white hover:bg-red-dim; }
+  .btn-ghost   { @apply border-line text-ink hover:border-ink; }
+
+  /* section bands (enw_band() in includes/blocks.php picks one) */
+  .band { @apply py-[88px]; }
+  .band + .band { @apply border-t border-line; }
+  .band-bg { @apply bg-base; }
+  .band-charcoal { @apply bg-charcoal; }
+  .band-paper {
+    @apply bg-paper text-ink-on-paper;
+    & p { @apply text-ink-on-paper-dim; }
+    & h2, & h3 { @apply text-ink-on-paper; }
+  }
+  .band-paper + .band-paper { @apply border-line-on-paper; }
+
+  .section-head { @apply mb-11; }
+  .section-head h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+
+  /* two-column layout */
+  .split {
+    @apply grid grid-cols-[1.1fr_.9fr] items-start gap-16 max-[820px]:grid-cols-[1fr] max-[820px]:gap-8;
+  }
+
+  /* diagonal ribbon divider (echoes the logotype's cut ribbons) */
+  .ribbon-divider {
+    height: 10px;
+    background: repeating-linear-gradient(-35deg, var(--color-red) 0 34px, transparent 34px 44px);
+  }
+
+  /* hero: default photo under a dark gradient (hero.php overrides it inline) */
+  .hero {
+    @apply relative flex min-h-[640px] items-end overflow-hidden bg-charcoal bg-cover bg-center;
+    background-image:
+      linear-gradient(180deg, rgba(43, 43, 44, 0.35) 0%, rgba(30, 30, 31, 0.92) 78%),
+      url('../img/electronic-microscope-molecule-zoom.jpg');
+  }
+
+  /* language switcher: a 1px frame that draws in on hover / focus */
+  .lang-frame::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 scale-[.82] rounded-[2px] border border-red opacity-0;
+    transition: opacity .25s ease, transform .3s cubic-bezier(.25, .8, .35, 1);
+  }
+  .lang-frame:hover::before,
+  .lang-frame:focus-visible::before { @apply scale-100 opacity-100; }
+
+  /* contact form fields */
+  .field { @apply flex flex-col gap-1.5; }
+  .field label { @apply text-[.82rem] text-ink-on-paper-dim; }
+  .field input,
+  .field textarea {
+    @apply rounded-[2px] border border-line-on-paper bg-white px-3.5 py-[13px] font-body text-[1rem] text-ink-on-paper;
+  }
+  .field input:focus,
+  .field textarea:focus {
+    @apply border-red outline-none;
+    box-shadow: 0 0 0 3px rgba(255, 20, 0, 0.12);
+  }
+  .field textarea { @apply min-h-[140px] resize-y; }
+}

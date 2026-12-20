@@ -1,0 +1,47 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+require dirname(__DIR__) . '/src/bootstrap.php';
+
+use Enwires\{Db, Util, Config, Languages};
+use Enwires\Service\{LegacyImporter, Pages};
+use Enwires\Render\SiteBuilder;
+
+$cmd = $argv[1] ?? 'help';
+$args = array_slice($argv, 2);
+switch ($cmd) {
+    case 'migrate':
+        $a = Db::migrate(); Languages::seed();
+        echo $a ? 'Applied: ' . implode(', ', $a) . "\n" : "Database is up to date.\n"; break;
+    case 'import':
+        if (!isset($args[0])) { fwrite(STDERR, "Usage: console import <folder with content/ and data/>\n"); exit(2); }
+        Db::migrate();
+        $r = LegacyImporter::run($args[0]);
+        foreach (['imported', 'skipped', 'warnings'] as $k) { foreach ($r[$k] as $line) echo strtoupper($k[0]) . "  $line\n"; }
+        break;
+    case 'build':
+        Db::migrate();
+        $r = SiteBuilder::build();
+        if (!$r['ok']) { fwrite(STDERR, "Build FAILED:\n  - " . implode("\n  - ", $r['errors']) . "\n"); exit(1); }
+        echo "Built {$r['pages']} pages, {$r['files']} files in {$r['ms']} ms.\n"; break;
+    case 'user:create':
+        if (count($args) < 3) { fwrite(STDERR, "Usage: console user:create <email> <name> <password> [admin|editor]\n"); exit(2); }
+        Db::migrate();
+        [$email, $name, $pw] = $args; $role = $args[3] ?? 'admin';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { fwrite(STDERR, "Invalid email.\n"); exit(2); }
+        if (strlen($pw) < 10) { fwrite(STDERR, "Password must be at least 10 characters.\n"); exit(2); }
+        if (!in_array($role, ['admin', 'editor'], true)) { fwrite(STDERR, "Role must be admin or editor.\n"); exit(2); }
+        Db::run('INSERT INTO users (email,name,password_hash,role,created_at) VALUES (?,?,?,?,?)', [$email, $name, \Enwires\Http\Auth::hash($pw), $role, Util::now()]);
+        echo "User $email created ($role).\n"; break;
+    case 'backup':
+        $dest = $args[0] ?? Config::get('storage_dir') . '/backups/app-' . gmdate('Ymd-His') . '.sqlite';
+        @mkdir(dirname($dest), 0770, true);
+        Db::pdo()->exec("VACUUM INTO " . Db::pdo()->quote($dest));
+        echo "Backup written to $dest\n"; break;
+    case 'health':
+        $h = \Enwires\Service\Health::check();
+        foreach ($h as [$ok, $label, $detail]) echo ($ok ? '[ok]   ' : '[FAIL] ') . $label . ($detail ? " — $detail" : '') . "\n";
+        exit(array_reduce($h, fn($c, $r) => $c && $r[0], true) ? 0 : 1);
+    default:
+        echo "Commands: migrate | import <dir> | build | user:create <email> <name> <password> [role] | backup [file] | health\n";
+}

@@ -1,0 +1,11 @@
+/storage/*
+!/storage/.gitkeep
+/public/_site/
+/public/_site.next/
+/public/_site.old/
+/public/sitemap.xml
+/public/robots.txt
+/public/assets/img/uploads/
+/vendor/
+/node_modules/
+.env

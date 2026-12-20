@@ -1,0 +1,9 @@
+{
+  "name": "enwires-cms",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i resources/site/site.css -o public/assets/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -i resources/site/site.css -o public/assets/css/tailwind.css --watch"
+  },
+  "devDependencies": { "tailwindcss": "^4.1.0", "@tailwindcss/cli": "^4.1.0" }
+}
